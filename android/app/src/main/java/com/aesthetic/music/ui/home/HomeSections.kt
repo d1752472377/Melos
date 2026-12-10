@@ -1,6 +1,7 @@
 package com.aesthetic.music.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,6 +42,7 @@ import com.aesthetic.music.ui.components.textLow
 import com.aesthetic.music.ui.components.textMedium
 import com.aesthetic.music.ui.theme.AppColors
 import com.aesthetic.music.ui.theme.AppSpacing
+import com.aesthetic.music.ui.theme.PrimaryBrown
 
 /**
  * 首页区块的标题行：左边标题，右边小箭头（点击进入对应页面）。
@@ -55,6 +58,14 @@ private fun SectionHeader(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Box(
+            modifier = Modifier
+                .width(3.5.dp)
+                .height(15.dp)
+                .clip(CircleShape)
+                .background(PrimaryBrown),
+        )
+        Spacer(Modifier.width(8.dp))
         Text(
             text = title,
             color = textHigh(),
@@ -64,18 +75,24 @@ private fun SectionHeader(
             modifier = Modifier.weight(1f),
         )
         if (onOpenMore != null) {
-            Box(
+            Row(
                 modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onOpenMore),
-                contentAlignment = Alignment.Center,
+                    .clip(RoundedCornerShape(999.dp))
+                    .clickable(onClick = onOpenMore)
+                    .padding(horizontal = 6.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                Text(
+                    text = "全部",
+                    color = textMedium(),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium,
+                )
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = "查看全部",
-                    tint = textLow(),
-                    modifier = Modifier.size(22.dp),
+                    tint = textMedium(),
+                    modifier = Modifier.size(16.dp),
                 )
             }
         }
@@ -116,28 +133,29 @@ fun GuessLikeSection(
             items(songs.take(10), key = { "${it.platform}:${it.id}" }) { song ->
                 Column(
                     modifier = Modifier
-                        .width(104.dp)
+                        .width(112.dp)
                         .clickable { onPlaySong(song, songs) },
                 ) {
                     Box {
                         CoverBox(
                             url = song.artwork,
-                            size = 104.dp,
-                            modifier = Modifier.clip(RoundedCornerShape(12.dp)),
+                            size = 112.dp,
+                            modifier = Modifier.clip(RoundedCornerShape(14.dp)),
                         )
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
                                 .padding(AppSpacing.xs)
-                                .size(26.dp)
+                                .size(28.dp)
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.92f)),
+                                .background(Color(0xCC0F172A))
+                                .border(0.75.dp, Color.White.copy(alpha = 0.25f), CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.PlayArrow,
                                 contentDescription = null,
-                                tint = AppColors.ink,
+                                tint = Color.White,
                                 modifier = Modifier.size(17.dp),
                             )
                         }
@@ -183,13 +201,13 @@ fun RandomPlaylistSection(
             items(playlists.take(10), key = { "${it.platform}:${it.id}" }) { playlist ->
                 Column(
                     modifier = Modifier
-                        .width(120.dp)
+                        .width(124.dp)
                         .clickable { onOpenPlaylist(playlist) },
                 ) {
                     CoverBox(
                         url = playlist.coverUrl,
-                        size = 120.dp,
-                        modifier = Modifier.clip(RoundedCornerShape(12.dp)),
+                        size = 124.dp,
+                        modifier = Modifier.clip(RoundedCornerShape(14.dp)),
                     )
                     Spacer(Modifier.size(AppSpacing.sm))
                     Text(

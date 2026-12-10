@@ -99,57 +99,51 @@ fun HomeDailyHero(
                 .padding(horizontal = AppSpacing.xxl)
         ) {
             val cardHeight = if (heroLoading) {
-                maxOf(150.dp, heroHeight)
+                maxOf(160.dp, heroHeight)
             } else {
-                maxWidth * 9f / 16f
+                188.dp
             }
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(cardHeight)
-                    .glassToneCard(
+                    .shadow(
+                        elevation = 12.dp,
                         shape = RoundedCornerShape(HeroCardCorner),
-                        tone = cardTone,
-                        selected = false,
-                        gradient = true,
+                        ambientColor = Color(0x280F172A),
+                        spotColor = Color(0x380F172A),
                     )
-                    //   = 卡片点击 + 按下缩放 0.985f（Melos 无 bounceClick → 用 clickable，见 TODO ④）
+                    .clip(RoundedCornerShape(HeroCardCorner))
+                    .background(Color(0xFF0F172A))
                     .clickable(
                         enabled = currentPlaylist != null &&
                             !heroLoading &&
                             !pagerState.isScrollInProgress,
                     ) { currentPlaylist?.let(onOpenPlaylist) }
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(HeroCardCorner)),
-                ) {
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.fillMaxSize(),
-                        beyondViewportPageCount = 1,
-                        pageSpacing = 0.dp,
-                        userScrollEnabled = pagerState.pageCount > 1,
-                    ) { page ->
-                        val item = pages.getOrNull(page)
-                        //   版式数值出处见 [HomeHeroPage] 上方的测量表与 TODO ⑫。
-                        HomeHeroPage(
-                            item = item,
-                            hasCustomCover = hasCustomCover,
-                            cardHeight = cardHeight,
-                            contentDescription = title.ifBlank { null },
-                        )
-                    }
-                    HomeHeroIndicator(
-                        currentPage = pagerState.currentPage,
-                        pageCount = pagerState.pageCount,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = HeroIndicatorBottomPadding),
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize(),
+                    beyondViewportPageCount = 1,
+                    pageSpacing = 0.dp,
+                    userScrollEnabled = pagerState.pageCount > 1,
+                ) { page ->
+                    val item = pages.getOrNull(page)
+                    HomeHeroPage(
+                        item = item,
+                        badgeText = subtitle.ifBlank { title },
+                        cardHeight = cardHeight,
+                        contentDescription = title.ifBlank { null },
                     )
                 }
+                HomeHeroIndicator(
+                    currentPage = pagerState.currentPage,
+                    pageCount = pagerState.pageCount,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = HeroIndicatorBottomPadding),
+                )
             }
         }
 
@@ -193,101 +187,158 @@ private fun HomeHeroCover(
     )
 }
 
-private val HeroCardCorner = 20.dp
-private val HeroCoverCorner = 6.dp
-private val HeroPanelCorner = 6.dp
-private val HeroRowStartPadding = 24.dp
-private val HeroRowEndPadding = 21.dp
-private val HeroCoverPanelGap = 15.dp
-private val HeroPanelPadding = 12.dp
-private const val HeroCoverHeightRatio = 0.59f
-private const val HeroPanelHeightRatio = 0.63f
-private const val HeroRowTopRatio = 0.21f
-private val HeroTitleFontSize = 20.sp
-private val HeroTinyFontSize = 9.sp
-private val HeroTinyLineHeight = 12.sp
+private val HeroCardCorner = 22.dp
+private val HeroCoverCorner = 14.dp
+private val HeroTitleFontSize = 19.sp
 
 @Composable
 private fun HomeHeroPage(
     item: PlaylistItem?,
-    hasCustomCover: Boolean,
+    badgeText: String,
     cardHeight: Dp,
     contentDescription: String?,
 ) {
-    val coverSize = cardHeight * HeroCoverHeightRatio
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(start = HeroRowStartPadding, end = HeroRowEndPadding)
-            .padding(top = cardHeight * HeroRowTopRatio),
-        verticalAlignment = Alignment.Top,
-    ) {
+    val coverSize = (cardHeight - 52.dp).coerceIn(104.dp, 124.dp)
+    Box(modifier = Modifier.fillMaxSize()) {
+        // 全幅模糊封面背景
+        HomeHeroCover(
+            url = item?.coverUrl,
+            hasCustomCover = false,
+            contentDescription = null,
+        )
+        // 电影感深色渐变压暗层，保证白字与指示点在任何封面下都具备高对比度
         Box(
             modifier = Modifier
-                .size(coverSize)
-                .clip(RoundedCornerShape(HeroCoverCorner))
-                .background(coverPlaceholder()),
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        colorStops = arrayOf(
+                            0.0f to Color(0xD90B1120),
+                            0.55f to Color(0xAD0F172A),
+                            1.0f to Color(0xCC0B1120),
+                        )
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.0f to Color(0x1A000000),
+                            0.72f to Color(0x40000000),
+                            1.0f to Color(0xB8060912),
+                        )
+                    )
+                )
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 26.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            HomeHeroCover(
-                url = item?.coverUrl,
-                hasCustomCover = hasCustomCover,
-                contentDescription = contentDescription,
+            Box(
+                modifier = Modifier
+                    .size(coverSize)
+                    .shadow(
+                        elevation = 10.dp,
+                        shape = RoundedCornerShape(HeroCoverCorner),
+                        ambientColor = Color.Black.copy(alpha = 0.45f),
+                        spotColor = Color.Black.copy(alpha = 0.55f),
+                    )
+                    .clip(RoundedCornerShape(HeroCoverCorner))
+                    .background(Color(0xFF1E293B))
+                    .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(HeroCoverCorner)),
+            ) {
+                HomeHeroCover(
+                    url = item?.coverUrl,
+                    hasCustomCover = true,
+                    contentDescription = contentDescription,
+                )
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            HomeHeroInfoPanel(
+                item = item,
+                badgeText = badgeText,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(coverSize),
             )
         }
-        Spacer(modifier = Modifier.width(HeroCoverPanelGap))
-        HomeHeroInfoPanel(
-            item = item,
-            modifier = Modifier
-                .weight(1f)
-                .height(cardHeight * HeroPanelHeightRatio),
-        )
     }
 }
 
 @Composable
 private fun HomeHeroInfoPanel(
     item: PlaylistItem?,
+    badgeText: String,
     modifier: Modifier = Modifier,
 ) {
-    val titleColor = textHigh()
-    val tinyColor = textMedium()
-
-    // 元信息：TODO(未确定) ⑫ —— GZ 2.1.8 的这张卡没有这个文本节点，参考图上的字太小无法辨认，
-    // 若更新版 GZ 实际显示的是别的字段（tag / playCount / 场景名…），改绑定即可，不要改字号。
-    val metaText = item?.description?.takeIf { it.isNotBlank() }.orEmpty()
-    val trackCountText = item?.trackCount?.let { "$it 首" }.orEmpty()
+    val metaText = item?.trackCount?.takeIf { it > 0 }?.let { "$it 首精选" }
+        ?: item?.description?.takeIf { it.isNotBlank() }.orEmpty()
 
     Column(
-        modifier = modifier
-            .glassCard(shape = RoundedCornerShape(HeroPanelCorner), elevation = 0.dp)
-            .padding(horizontal = HeroPanelPadding, vertical = HeroPanelPadding),
+        modifier = modifier.padding(vertical = 2.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(
-            text = metaText,
-            color = tinyColor,
-            fontSize = HeroTinyFontSize,
-            lineHeight = HeroTinyLineHeight,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (badgeText.isNotBlank()) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color.White.copy(alpha = 0.16f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(999.dp))
+                    .padding(horizontal = 9.dp, vertical = 3.dp),
+            ) {
+                Text(
+                    text = badgeText,
+                    color = Color.White.copy(alpha = 0.92f),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+            }
+        }
         Text(
             text = item?.name.orEmpty(),
-            color = titleColor,
+            color = Color.White,
             fontSize = HeroTitleFontSize,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.ExtraBold,
+            lineHeight = 24.sp,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            // 18sp 档传 0L（TabletHomeScreenKt.java:623）；参考图无法分辨 → 取 0（TODO ⑫）。
         )
-        Text(
-            text = trackCountText,
-            color = tinyColor,
-            fontSize = HeroTinyFontSize,
-            lineHeight = HeroTinyLineHeight,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = metaText,
+                color = Color.White.copy(alpha = 0.72f),
+                fontSize = 11.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.92f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = "播放",
+                    tint = Color(0xFF0F172A),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
     }
 }
 

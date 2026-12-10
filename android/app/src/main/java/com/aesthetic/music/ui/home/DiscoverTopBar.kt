@@ -1,17 +1,21 @@
 package com.aesthetic.music.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Search
@@ -27,6 +31,9 @@ import androidx.compose.ui.unit.sp
 import com.aesthetic.music.ui.components.textHigh
 import com.aesthetic.music.ui.components.textMedium
 import com.aesthetic.music.ui.theme.AppSpacing
+import com.aesthetic.music.ui.theme.CardBorder
+import com.aesthetic.music.ui.theme.PrimaryBrown
+import com.aesthetic.music.ui.theme.Surface
 import com.aesthetic.music.ui.theme.appIsDark
 
 /** 首页与随心听共用的顶部导航：左边两个页面切换，右边搜索与听歌识曲入口 */
@@ -79,17 +86,29 @@ fun DiscoverTopBar(
 
 @Composable
 private fun DiscoverTabLabel(text: String, active: Boolean, onClick: () -> Unit) {
-    Text(
-        text = text,
-        color = if (active) textHigh() else textMedium(),
-        fontSize = if (active) 22.sp else 16.sp,
-        fontWeight = if (active) FontWeight(800) else FontWeight.Medium,
-        letterSpacing = if (active) (-0.6).sp else 0.sp,
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 2.dp, vertical = 2.dp),
-    )
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+    ) {
+        Text(
+            text = text,
+            color = if (active) textHigh() else textMedium(),
+            fontSize = if (active) 22.sp else 16.sp,
+            fontWeight = if (active) FontWeight(800) else FontWeight.Medium,
+            letterSpacing = if (active) (-0.5).sp else 0.sp,
+        )
+        Spacer(Modifier.height(3.dp))
+        Box(
+            modifier = Modifier
+                .width(if (active) 18.dp else 0.dp)
+                .height(3.dp)
+                .clip(CircleShape)
+                .background(if (active) PrimaryBrown else androidx.compose.ui.graphics.Color.Transparent),
+        )
+    }
 }
 
 @Composable
@@ -98,11 +117,13 @@ private fun TopIconButton(
     contentDescription: String,
     onClick: () -> Unit,
 ) {
+    val dark = appIsDark()
     Box(
         modifier = Modifier
-            .size(36.dp)
+            .size(38.dp)
             .clip(CircleShape)
-            .background(textHigh().copy(alpha = if (appIsDark()) 0.10f else 0.06f))
+            .background(if (dark) textHigh().copy(alpha = 0.10f) else Surface)
+            .border(1.dp, if (dark) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f) else CardBorder, CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

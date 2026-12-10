@@ -54,9 +54,12 @@ import com.aesthetic.music.ui.components.glassCard
 import com.aesthetic.music.ui.components.textHigh
 import com.aesthetic.music.ui.components.textLow
 import com.aesthetic.music.ui.components.textMedium
-import com.aesthetic.music.ui.theme.appIsDark
-import com.aesthetic.music.ui.theme.AppSpacing
+import com.aesthetic.music.ui.theme.AccentAmber
+import com.aesthetic.music.ui.theme.AccentCoral
 import com.aesthetic.music.ui.theme.AppColors
+import com.aesthetic.music.ui.theme.AppSpacing
+import com.aesthetic.music.ui.theme.PrimaryBrown
+import com.aesthetic.music.ui.theme.appIsDark
 
 enum class RankingTab(
     val key: String,
@@ -226,7 +229,12 @@ fun HomeRankingCard(
                     )
                 } else {
                     tabSongs.take(3).forEachIndexed { index, song ->
-                        val rankColor = textHigh()
+                        val rankColor = when (index) {
+                            0 -> AccentCoral
+                            1 -> AccentAmber
+                            2 -> PrimaryBrown
+                            else -> textHigh()
+                        }
                         val titleColor = textHigh()
                         val artistColor = textLow()
                         Row(

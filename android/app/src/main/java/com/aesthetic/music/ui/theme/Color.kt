@@ -25,38 +25,37 @@ private fun light(c: Color, d: Color) = if (Palette.isDark) d else c
 
 // ===== 底色 =====
 val Background get() = Color.Transparent
-val Surface get() = light(Color(0xFFFFFFFF), Color(0xFF16191E))
-val SurfaceSoft get() = light(Color(0xFFEEF2F6), Color(0xFF1F242B))
+val Surface get() = light(Color(0xFFFFFFFF), Color(0xFF151B26))
+val SurfaceSoft get() = light(Color(0xFFEAF0F7), Color(0xFF1E2635))
 
-// ===== 主色：低饱和钢蓝（白色图标放上去浅深色都清晰）=====
-val PrimaryBrown get() = light(Color(0xFF4A6FA5), Color(0xFF6C94C8))
-val PrimaryGradientStart get() = light(Color(0xFF4A6FA5), Color(0xFF6C94C8))
-val PrimaryGradientEnd get() = light(Color(0xFF4A6FA5), Color(0xFF6C94C8))
+// ===== 主色：通透钴蓝（高对比、清爽现代）=====
+val PrimaryBrown get() = light(Color(0xFF2563EB), Color(0xFF60A5FA))
+val PrimaryGradientStart get() = light(Color(0xFF3B82F6), Color(0xFF60A5FA))
+val PrimaryGradientEnd get() = light(Color(0xFF1D4ED8), Color(0xFF3B82F6))
 
-// ===== 强调色（全部降饱和）=====
-val AccentCoral get() = light(Color(0xFFD95C63), Color(0xFFE5737A))   // 收藏 / 榜一
-val AccentMint get() = light(Color(0xFF4FA68A), Color(0xFF63BFA0))    // 播放中 / 活跃
-val AccentCyan get() = light(Color(0xFF4A90B8), Color(0xFF66AACF))    // 发现 / 统计
-val AccentAmber get() = light(Color(0xFFC99A4B), Color(0xFFD9AE62))   // VIP / 经典
-val AccentRose get() = light(Color(0xFFD9778C), Color(0xFFE58EA0))    // 爱心
+// ===== 强调色（清晰明快、层次分明）=====
+val AccentCoral get() = light(Color(0xFFE11D48), Color(0xFFFB7185))   // 收藏 / 榜一
+val AccentMint get() = light(Color(0xFF059669), Color(0xFF34D399))    // 播放中 / 活跃
+val AccentCyan get() = light(Color(0xFF0284C7), Color(0xFF38BDF8))    // 发现 / 统计
+val AccentAmber get() = light(Color(0xFFD97706), Color(0xFFFBBF24))   // 榜二 / 提示
+val AccentRose get() = light(Color(0xFFF43F5E), Color(0xFFFB7185))    // 爱心
 
-val PlayerBg get() = light(Color(0xFF1A1F26), Color(0xFF0F1318))
-val PlayerBgDark get() = light(Color(0xFF12161B), Color(0xFF0A0D10))
+val PlayerBg get() = light(Color(0xFF131924), Color(0xFF0B1018))
+val PlayerBgDark get() = light(Color(0xFF0A0E16), Color(0xFF06090F))
 
 val AmberLight = Color(0xFFF3E6C8)
 val Rose get() = AccentCoral
 
-// ===== 冷灰阶 =====
-val TextPrimary get() = light(Color(0xFF1A2330), Color(0xFFF2F5F9))
-val TextMuted get() = light(Color(0xFF5B6776), Color(0xFF9AA6B5))
-val TextSoft get() = light(Color(0xFF8A95A5), Color(0xFF6F7B8B))
-val TextFaint get() = light(Color(0xFFC9D1DB), Color(0xFF3E4753))
+// ===== 冷灰阶（提升文字对比度，告别发淡发灰）=====
+val TextPrimary get() = light(Color(0xFF0F172A), Color(0xFFF8FAFC))
+val TextMuted get() = light(Color(0xFF475569), Color(0xFF94A3B8))
+val TextSoft get() = light(Color(0xFF64748B), Color(0xFF7C8B9E))
+val TextFaint get() = light(Color(0xFFCBD5E1), Color(0xFF334155))
 
-val Stone200 get() = light(Color(0xFFDDE3EA), Color(0xFF2A313A))
-val Stone100 get() = light(Color(0xFFF1F4F8), Color(0xFF1D2229))
+val Stone200 get() = light(Color(0xFFD8E1EC), Color(0xFF263042))
+val Stone100 get() = light(Color(0xFFEEF2F7), Color(0xFF1B2230))
 
-// 白底白卡需要一道极淡的冷灰描边才看得出轮廓
-val CardBorder get() = light(Color(0xFFE8EDF2), Color(0xFF2A313A))
+val CardBorder get() = light(Color(0xFFE2E8F0), Color(0xFF253042))
 
 // ===== FM 电台页 =====
 val FmBackground get() = light(Color(0xFFF7F9FB), Color(0xFF0B0E12))
@@ -89,8 +88,8 @@ val GlassSurface get() = light(Color(0xE6FFFFFF), Color(0xE6171B21))
 val GlassSurfaceSoft get() = light(Color(0x99FFFFFF), Color(0x1AFFFFFF))
 val GlassBorder get() = light(Color(0x141A2330), Color(0x1FFFFFFF))
 
-val AccentViolet get() = light(Color(0xFF6E7FA3), Color(0xFF8A9BC0))
-val AccentTeal get() = light(Color(0xFF5FA3A8), Color(0xFF7BBCC0))
+val AccentViolet get() = light(Color(0xFF6D28D9), Color(0xFFA78BFA))
+val AccentTeal get() = light(Color(0xFF0D9488), Color(0xFF2DD4BF))
 
 val RankGold get() = light(Color(0xFFC9A24A), Color(0xFFD8B35E))
 val RankSilver get() = light(Color(0xFF9AA6B5), Color(0xFFB3BDCA))
@@ -107,26 +106,26 @@ object AppColors {
     val successSurfaceSoft = Color(0xFFE8F5E9)
     val successText = Color(0xFF2E7D32)
 
-    // 下面这组原来是高饱和彩色，统一压成冷色低饱和
-    val sky = Color(0xFF7FB2D6)
-    val skyDeep = Color(0xFF4A90B8)
-    val skySoft = Color(0xFFA9CCE4)
-    val indigo = Color(0xFF6E7FA3)
-    val indigoLight = Color(0xFF8A9BC0)
-    val purple = Color(0xFF8A94B5)
-    val pink = Color(0xFFD9778C)
-    val emerald = Color(0xFF4FA68A)
-    val emeraldDeep = Color(0xFF3D8C73)
-    val emeraldLight = Color(0xFF7CC3AB)
-    val amber = Color(0xFFC99A4B)
-    val rose = Color(0xFFD9778C)
-    val coral = Color(0xFFE08A92)
-    val crimson = Color(0xFFC4505C)
-    val blue = Color(0xFF4A6FA5)
-    val violet = Color(0xFF6E7FA3)
-    val violetLight = Color(0xFF9AA8C8)
-    val lime = Color(0xFFDDE8E3)
-    val favorite = Color(0xFFE0525E)
+    // 清晰明快的语义强调色
+    val sky = Color(0xFF0EA5E9)
+    val skyDeep = Color(0xFF0284C7)
+    val skySoft = Color(0xFF7DD3FC)
+    val indigo = Color(0xFF4F46E5)
+    val indigoLight = Color(0xFF818CF8)
+    val purple = Color(0xFF7C3AED)
+    val pink = Color(0xFFEC4899)
+    val emerald = Color(0xFF059669)
+    val emeraldDeep = Color(0xFF047857)
+    val emeraldLight = Color(0xFF34D399)
+    val amber = Color(0xFFD97706)
+    val rose = Color(0xFFF43F5E)
+    val coral = Color(0xFFE11D48)
+    val crimson = Color(0xFFDC2626)
+    val blue = Color(0xFF2563EB)
+    val violet = Color(0xFF6D28D9)
+    val violetLight = Color(0xFFA78BFA)
+    val lime = Color(0xFFD1FAE5)
+    val favorite = Color(0xFFE11D48)
 
     val slate50 = Color(0xFFF8FAFC)
     val slate100 = Color(0xFFF1F5F9)
@@ -172,27 +171,27 @@ object AppColors {
     val entryLime = Color(0xFFDDE8E3)
     val entryCyan2 = Color(0xFFBFE3E3)
     val entryLime2 = Color(0xFFE6ECE8)
-    val rankingRising = Color(0xFF6DB5A0)
-    val rankingNew = Color(0xFF6B9BC3)
-    val rankingOriginal = Color(0xFF8A97BD)
-    val rankingHot = Color(0xFFD99A82)
-    val rankingPlaceholderDark = Color(0xFF262C34)
-    val rankingPlaceholderLight = Color(0xFFE8EDF2)
-    val homeHole = Color(0xFF12161B)
+    val rankingRising = Color(0xFF059669)
+    val rankingNew = Color(0xFF2563EB)
+    val rankingOriginal = Color(0xFF7C3AED)
+    val rankingHot = Color(0xFFE11D48)
+    val rankingPlaceholderDark = Color(0xFF1E2635)
+    val rankingPlaceholderLight = Color(0xFFE2E8F0)
+    val homeHole = Color(0xFF0F172A)
 
-    // 环境光：暖色（桃/薰衣草/薄荷）→ 冷白蓝灰
-    val auroraLightBase = Color(0xFFF7F9FB)
-    val auroraDarkBase = Color(0xFF0B0E12)
-    val auroraDarkTop = Color(0xFF11151A)
-    val auroraDarkBottom = Color(0xFF07090B)
-    val auroraPeach = Color(0xFFE8EEF5)
-    val auroraLavender = Color(0xFFE3EAF4)
-    val auroraMint = Color(0xFFE1F0F0)
-    val auroraDarkPurple = Color(0xFF1E2A3A)
-    val auroraDarkTeal = Color(0xFF15262B)
-    val auroraOrange = Color(0xFFCFDDEB)
-    val auroraYellow = Color(0xFFE9EDF2)
-    val auroraPink = Color(0xFFDDE5EF)
+    // 环境光：纯净冷调冰蓝/靛蓝/青色，彻底去除偏黄暖雾
+    val auroraLightBase = Color(0xFFF1F5F9)
+    val auroraDarkBase = Color(0xFF0A0E17)
+    val auroraDarkTop = Color(0xFF0F1624)
+    val auroraDarkBottom = Color(0xFF070A12)
+    val auroraPeach = Color(0xFFDBEAFE)
+    val auroraLavender = Color(0xFFE0E7FF)
+    val auroraMint = Color(0xFFD1FAE5)
+    val auroraDarkPurple = Color(0xFF1E293B)
+    val auroraDarkTeal = Color(0xFF0F2937)
+    val auroraOrange = Color(0xFFBFDBFE)
+    val auroraYellow = Color(0xFFE0F2FE)
+    val auroraPink = Color(0xFFE0E7FF)
 
     val coverPlaceholderLight1 = Color(0xFFE6ECF4)
     val coverPlaceholderLight2 = Color(0xFFDCE4EF)
@@ -309,15 +308,15 @@ object AppColors {
     val toastSuccess = Color(0xFF4ADE80)
     val toastShadow = Color(0x66000000)
 
-    val glassTextHighLight = Color(0xFF1A2330)
-    val glassTextHighDark = Color(0xFFF2F5F9)
-    val glassTextMediumLight = Color(0xFF8A95A5)
-    val glassTextMediumDark = Color(0xFFA8B1BD)
-    val glassTextLowLight = Color(0xFF9AA5B3)
-    val glassTextLowDark = Color(0xFF8A95A5)
-    val glassBgDark = Color(0xFF16191E)
-    val defaultCoverTone = Color(0xFF4A6FA5)
-    val coverToneFallback = Color(0xFF8A95A5)
+    val glassTextHighLight = Color(0xFF0F172A)
+    val glassTextHighDark = Color(0xFFF8FAFC)
+    val glassTextMediumLight = Color(0xFF475569)
+    val glassTextMediumDark = Color(0xFF94A3B8)
+    val glassTextLowLight = Color(0xFF64748B)
+    val glassTextLowDark = Color(0xFF7C8B9E)
+    val glassBgDark = Color(0xFF151B26)
+    val defaultCoverTone = Color(0xFF2563EB)
+    val coverToneFallback = Color(0xFF475569)
 
     val quietSurfaceDark = Color(0xFF232930)
     val quietSurfaceLight = Color(0xFFEEF2F6)
