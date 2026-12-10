@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.FileProvider
 import com.aesthetic.music.BuildConfig
@@ -12,16 +13,25 @@ import com.aesthetic.music.data.api.ApiClient
 import com.aesthetic.music.data.settings.SyncServerStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import com.aesthetic.music.service.LogReporter
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.ConnectionPool
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.BufferedOutputStream
 import java.io.File
+import java.io.RandomAccessFile
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
 data class UpdateInfo(
     val versionName: String,
@@ -129,6 +139,18 @@ object UpdateService {
 
     private const val DOWNLOAD_MAX_STALLS = 2
 
+    private const val SEGMENT_THREADS = 4
+
+    private const val SEGMENT_MIN_BYTES = 2L * 1024 * 1024
+
+    private const val SEGMENT_CHUNK_RETRIES = 3
+
+    private const val STREAM_BUFFER_SIZE = 256 * 1024
+
+    private const val PROGRESS_EMIT_INTERVAL_MS = 120L
+
+    private const val MIRROR_PROBE_TIMEOUT_MS = 3_500L
+
     private fun resolveDownloadUrl(apkUrl: String): String =
         if (apkUrl.startsWith("http://") || apkUrl.startsWith("https://")) {
             apkUrl
@@ -163,7 +185,7 @@ object UpdateService {
             }
             if (file.exists()) file.delete()
 
-            val downloadUrls = buildList {
+            val rawUrls = buildList {
                 // 顺序：镜像 → GitHub（可用加速前缀）→ 自有后端兜底
                 add(resolveDownloadUrl(info.apkUrl))
                 if (info.githubApkUrl.isNotBlank()) {
@@ -174,10 +196,14 @@ object UpdateService {
                 if (info.fallbackApkUrl.isNotBlank() && fb !in this) add(fb)
             }
             val client = OkHttpClient.Builder()
-                .connectTimeout(20, TimeUnit.SECONDS)
+                .connectTimeout(15, TimeUnit.SECONDS)
                 .readTimeout(60, TimeUnit.SECONDS)
                 .retryOnConnectionFailure(true)
+                .connectionPool(ConnectionPool(8, 5, TimeUnit.MINUTES))
+                .dispatcher(Dispatcher().apply { maxRequestsPerHost = 8 })
                 .build()
+
+            val downloadUrls = pickFastestUrls(client, rawUrls)
 
             val startedAt = System.currentTimeMillis()
             val initialBytes = if (tmpFile.exists()) tmpFile.length() else 0L
@@ -185,8 +211,16 @@ object UpdateService {
             var lastError: Exception? = null
             // 进度只在 0/25/50/75/100 这几个节点上报，避免每 64KB 一条把日志队列打满
             var lastBucket = -1
+            val lastUiEmitAt = AtomicLong(0L)
             val progressBridge: (Long, Long) -> Unit = { done, total ->
-                onProgress(done, total)
+                val now = SystemClock.elapsedRealtime()
+                val isTerminal = total > 0 && done >= total
+                val prev = lastUiEmitAt.get()
+                if (isTerminal || now - prev >= PROGRESS_EMIT_INTERVAL_MS) {
+                    if (isTerminal || lastUiEmitAt.compareAndSet(prev, now)) {
+                        onProgress(done, total)
+                    }
+                }
                 if (total > 0) {
                     val pct = ((done * 100) / total).toInt().coerceIn(0, 100)
                     val bucket = pct / 25 * 25
@@ -276,6 +310,156 @@ object UpdateService {
         }
     }
 
+    /** 多候选源时并发测速（Range 0-0 探活），优先从响应最快的源下载 */
+    private suspend fun pickFastestUrls(client: OkHttpClient, urls: List<String>): List<String> {
+        if (urls.size <= 1) return urls
+        val probeClient = client.newBuilder()
+            .connectTimeout(3, TimeUnit.SECONDS)
+            .readTimeout(3, TimeUnit.SECONDS)
+            .build()
+        return coroutineScope {
+            urls.mapIndexed { idx, url ->
+                async(Dispatchers.IO) {
+                    val t0 = SystemClock.elapsedRealtime()
+                    val latency = withTimeoutOrNull(MIRROR_PROBE_TIMEOUT_MS) {
+                        runCatching {
+                            val req = Request.Builder()
+                                .url(url)
+                                .header("Range", "bytes=0-0")
+                                .header("Accept-Encoding", "identity")
+                                .build()
+                            probeClient.newCall(req).execute().use { resp ->
+                                if (resp.isSuccessful || resp.code == 206) {
+                                    SystemClock.elapsedRealtime() - t0
+                                } else {
+                                    Long.MAX_VALUE - urls.size + idx
+                                }
+                            }
+                        }.getOrDefault(Long.MAX_VALUE - urls.size + idx)
+                    } ?: (Long.MAX_VALUE - urls.size + idx)
+                    Triple(url, latency, idx)
+                }
+            }.awaitAll()
+                .sortedWith(compareBy<Triple<String, Long, Int>> { it.second }.thenBy { it.third })
+                .map { it.first }
+        }
+    }
+
+    /** 探测服务端是否支持 Range 分片及文件总长；返回 totalSize（<=0 表示不支持分片） */
+    private fun probeRangeSupport(client: OkHttpClient, url: String, expectedSize: Long): Long {
+        return try {
+            val req = Request.Builder()
+                .url(url)
+                .header("Range", "bytes=0-0")
+                .header("Accept-Encoding", "identity")
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (resp.code != 206) return -1L
+                val cr = resp.header("Content-Range") ?: return if (expectedSize > 0) expectedSize else -1L
+                val parsed = cr.substringAfter('/', "").toLongOrNull() ?: -1L
+                when {
+                    parsed > 0 && expectedSize > 0 && parsed != expectedSize -> -1L
+                    parsed > 0 -> parsed
+                    expectedSize > 0 -> expectedSize
+                    else -> -1L
+                }
+            }
+        } catch (_: Exception) {
+            -1L
+        }
+    }
+
+    /** 多线程分片下载：突破单连接限速，写完后交由外层做大小 / SHA-256 / 签名校验 */
+    private suspend fun tryDownloadSegmented(
+        client: OkHttpClient,
+        url: String,
+        tmpFile: File,
+        expectedSize: Long,
+        onProgress: (Long, Long) -> Unit,
+    ): Boolean {
+        val totalSize = probeRangeSupport(client, url, expectedSize)
+        if (totalSize < SEGMENT_MIN_BYTES) return false
+
+        if (tmpFile.exists()) tmpFile.delete()
+        RandomAccessFile(tmpFile, "rw").use { it.setLength(totalSize) }
+
+        val chunkSize = (totalSize + SEGMENT_THREADS - 1) / SEGMENT_THREADS
+        val downloaded = AtomicLong(0L)
+        onProgress(0L, totalSize)
+
+        return try {
+            coroutineScope {
+                (0 until SEGMENT_THREADS).mapNotNull { index ->
+                    val rangeStart = index * chunkSize
+                    if (rangeStart >= totalSize) return@mapNotNull null
+                    val rangeEnd = minOf(rangeStart + chunkSize - 1, totalSize - 1)
+                    async(Dispatchers.IO) {
+                        downloadChunk(client, url, tmpFile, rangeStart, rangeEnd, downloaded, totalSize, onProgress)
+                    }
+                }.awaitAll()
+            }
+            onProgress(totalSize, totalSize)
+            true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            tmpFile.delete()
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "分片下载回退单线程: ${e.message}")
+            tmpFile.delete()
+            false
+        }
+    }
+
+    private suspend fun downloadChunk(
+        client: OkHttpClient,
+        url: String,
+        tmpFile: File,
+        rangeStart: Long,
+        rangeEnd: Long,
+        totalDownloaded: AtomicLong,
+        totalSize: Long,
+        onProgress: (Long, Long) -> Unit,
+    ) {
+        var cursor = rangeStart
+        var lastErr: Exception? = null
+        repeat(SEGMENT_CHUNK_RETRIES) { attempt ->
+            if (cursor > rangeEnd) return
+            try {
+                val req = Request.Builder()
+                    .url(url)
+                    .header("Range", "bytes=$cursor-$rangeEnd")
+                    .header("Accept-Encoding", "identity")
+                    .build()
+                client.newCall(req).execute().use { resp ->
+                    if (resp.code != 206) throw Exception("分片响应异常: HTTP ${resp.code}")
+                    val body = resp.body ?: throw Exception("分片空响应")
+                    RandomAccessFile(tmpFile, "rw").use { raf ->
+                        raf.seek(cursor)
+                        body.byteStream().use { input ->
+                            val buf = ByteArray(STREAM_BUFFER_SIZE)
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                raf.write(buf, 0, n)
+                                cursor += n
+                                val done = totalDownloaded.addAndGet(n.toLong())
+                                onProgress(done.coerceAtMost(totalSize), totalSize)
+                            }
+                        }
+                    }
+                }
+                if (cursor > rangeEnd) return
+                lastErr = Exception("分片未完整结束($cursor/$rangeEnd)")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastErr = e
+            }
+            if (attempt < SEGMENT_CHUNK_RETRIES - 1) delay(600L * (attempt + 1))
+        }
+        throw lastErr ?: Exception("分片下载失败")
+    }
+
     private suspend fun downloadWithResume(
         client: OkHttpClient,
         url: String,
@@ -283,6 +467,11 @@ object UpdateService {
         expectedSize: Long,
         onProgress: (Long, Long) -> Unit,
     ) {
+        val existingLen = if (tmpFile.exists()) tmpFile.length() else 0L
+        if (existingLen == 0L && tryDownloadSegmented(client, url, tmpFile, expectedSize, onProgress)) {
+            return
+        }
+
         var stalls = 0
         var attempt = 0
         var lastError: Exception? = null
@@ -300,6 +489,7 @@ object UpdateService {
             try {
                 val request = Request.Builder()
                     .url(url)
+                    .header("Accept-Encoding", "identity")
                     .apply { if (start > 0) header("Range", "bytes=$start-") }
                     .build()
                 client.newCall(request).execute().use { resp ->
@@ -311,9 +501,9 @@ object UpdateService {
                         expectedSize > 0 -> expectedSize
                         else -> start + body.contentLength()
                     }
-                    java.io.FileOutputStream(tmpFile, resuming).use { output ->
+                    BufferedOutputStream(java.io.FileOutputStream(tmpFile, resuming), STREAM_BUFFER_SIZE).use { output ->
                         body.byteStream().use { input ->
-                            val buf = ByteArray(64 * 1024)
+                            val buf = ByteArray(STREAM_BUFFER_SIZE)
                             while (true) {
                                 val n = input.read(buf)
                                 if (n < 0) break

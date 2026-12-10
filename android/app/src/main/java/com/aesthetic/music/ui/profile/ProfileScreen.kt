@@ -320,7 +320,7 @@ fun ProfileScreen(
         AppConfirmDialog(
             onDismissRequest = { showLogoutConfirm = false },
             title = "退出登录",
-            message = "退出当前账号后，需重新验证账号才能继续使用 Melos。",
+            message = "确定退出当前账号？",
             confirmText = "退出",
             onConfirm = { showLogoutConfirm = false; onLogout() },
         )

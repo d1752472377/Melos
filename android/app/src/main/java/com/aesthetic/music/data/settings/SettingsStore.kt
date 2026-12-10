@@ -2,6 +2,7 @@ package com.aesthetic.music.data.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.aesthetic.music.player.PlayMode
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
@@ -128,6 +129,7 @@ object SettingsStore {
     private const val KEY_LYRIC_BLUR_MODE = "lyric_blur_mode"
     private const val KEY_BACKGROUND_BLUR_MODE = "background_blur_mode"
     private const val KEY_PLAYBACK_SPEED = "playback_speed"
+    private const val KEY_PLAY_MODE = "play_mode"
     private const val KEY_PREFERRED_BASE = "preferred_base_url"
 
     private var prefs: SharedPreferences? = null
@@ -169,6 +171,17 @@ object SettingsStore {
 
     fun setPlaybackSpeed(speed: Float) = bestEffort(TAG, "保存播放倍速") {
         p()?.edit()?.putFloat(KEY_PLAYBACK_SPEED, speed.coerceIn(0.5f, 2f))?.apply()
+    }
+
+    fun getPlayMode(): PlayMode = try {
+        val v = p()?.getString(KEY_PLAY_MODE, null) ?: return PlayMode.SEQUENCE
+        PlayMode.entries.firstOrNull { it.name == v } ?: PlayMode.SEQUENCE
+    } catch (_: Exception) {
+        PlayMode.SEQUENCE
+    }
+
+    fun setPlayMode(mode: PlayMode) = bestEffort(TAG, "保存播放顺序") {
+        p()?.edit()?.putString(KEY_PLAY_MODE, mode.name)?.apply()
     }
 
     private const val KEY_STATUS_BAR = "status_bar_mode"

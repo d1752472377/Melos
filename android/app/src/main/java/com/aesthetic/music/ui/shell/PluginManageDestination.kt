@@ -20,6 +20,7 @@ fun PluginManageDestination(
     val plugins by sources.plugins.collectAsState()
     val probes by sources.probes.collectAsState()
     val detecting by sources.detecting.collectAsState()
+    val checkingUpdates by sources.checkingUpdates.collectAsState()
     val activeId by sources.activeId.collectAsState()
     val loadedPluginId by sources.loadedPluginId.collectAsState()
     val engineReady by sources.engineReady.collectAsState()
@@ -31,9 +32,12 @@ fun PluginManageDestination(
 
     val actions = remember(sources, settings) {
         SourceActions(
-            importFromContent = sources::importFromContent,
+            importFromContent = { content, platform -> sources.importFromContent(content, platform) },
             importFromUri = sources::importFromUri,
             importFromUrl = sources::importFromUrl,
+            checkUpdate = sources::checkPluginUpdate,
+            checkAllUpdates = sources::checkAllUpdates,
+            updateFromUrl = sources::updatePluginFromUrl,
             setEnable = sources::setEnable,
             setPlatform = sources::setTargetPlatform,
             activate = sources::activate,
@@ -55,6 +59,7 @@ fun PluginManageDestination(
         plugins = plugins,
         probes = probes,
         detecting = detecting,
+        checkingUpdates = checkingUpdates,
         activeId = activeId,
         loadedPluginId = loadedPluginId,
         engineReady = engineReady,

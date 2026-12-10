@@ -8,6 +8,7 @@ import android.util.LruCache
 import coil.imageLoader
 import coil.memory.MemoryCache
 import coil.request.ImageRequest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -75,6 +76,8 @@ object MediaCardArtwork {
                     synchronized(this@MediaCardArtwork) { cache.put(key, bitmap) }
                     onReady()
                 }
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (e: Exception) {
                 LogReporter.w("MediaCardArtwork", "封面加载失败", e)
             } finally {

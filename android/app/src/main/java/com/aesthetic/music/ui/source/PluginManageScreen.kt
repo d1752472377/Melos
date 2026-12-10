@@ -110,6 +110,9 @@ data class SourceActions(
     val importFromContent: (content: String, targetPlatform: String) -> Unit,
     val importFromUri: (Context, android.net.Uri, targetPlatform: String) -> Unit,
     val importFromUrl: (url: String, targetPlatform: String, onFinished: (Boolean, String) -> Unit) -> Unit,
+    val checkUpdate: (id: String) -> Unit = {},
+    val checkAllUpdates: () -> Unit = {},
+    val updateFromUrl: (id: String, url: String, onFinished: (Boolean, String) -> Unit) -> Unit = { _, _, _ -> },
     val setEnable: (id: String, enable: Boolean) -> Unit,
     val setPlatform: (id: String, platformCode: String) -> Unit,
     val activate: (id: String) -> Unit,
@@ -137,6 +140,7 @@ fun PluginManageScreen(
     plugins: List<SourcePlugin>,
     probes: Map<String, SourceProbe>,
     detecting: Boolean,
+    checkingUpdates: Boolean = false,
     activeId: String?,
     loadedPluginId: String?,
     engineReady: Boolean,
@@ -159,6 +163,9 @@ fun PluginManageScreen(
     var showStatusSheet by remember { mutableStateOf(false) }
     var showPlaybackSheet by remember { mutableStateOf(false) }
     var detectChoicePlugin by remember { mutableStateOf<SourcePlugin?>(null) }
+    var updateUrlPlugin by remember { mutableStateOf<SourcePlugin?>(null) }
+    var updateUrlInput by remember { mutableStateOf("") }
+    var updatingByUrl by remember { mutableStateOf(false) }
     var sortMode by remember { mutableStateOf(SortMode.Speed) }
     var sortMenuExpanded by remember { mutableStateOf(false) }
     var topMenuExpanded by remember { mutableStateOf(false) }
@@ -221,10 +228,10 @@ fun PluginManageScreen(
                     onDismissRequest = { topMenuExpanded = false },
                 ) {
                     AppDropdownItem(
-                        text = "刷新列表",
+                        text = if (checkingUpdates) "检查更新中…" else "检查更新",
                         onClick = {
                             topMenuExpanded = false
-                            actions.refresh()
+                            actions.checkAllUpdates()
                         },
                     )
                     AppDropdownItem(
@@ -232,6 +239,13 @@ fun PluginManageScreen(
                         onClick = {
                             topMenuExpanded = false
                             actions.detectAll()
+                        },
+                    )
+                    AppDropdownItem(
+                        text = "刷新列表",
+                        onClick = {
+                            topMenuExpanded = false
+                            actions.refresh()
                         },
                     )
                     AppDropdownDivider()
@@ -357,6 +371,20 @@ fun PluginManageScreen(
                 color = TextPrimary,
                 modifier = Modifier.weight(1f),
             )
+            if (plugins.isNotEmpty()) {
+                IconButton(
+                    onClick = { actions.checkAllUpdates() },
+                    enabled = !checkingUpdates,
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Icon(
+                        Icons.Filled.Refresh,
+                        contentDescription = "检查插件更新",
+                        tint = if (checkingUpdates) PrimaryBrown else TextSoft,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
             Box {
                 IconButton(onClick = { sortMenuExpanded = true }, modifier = Modifier.size(32.dp)) {
                     Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "排序", tint = TextSoft, modifier = Modifier.size(18.dp))
@@ -407,6 +435,20 @@ fun PluginManageScreen(
                         onActivate = { actions.activate(plugin.id) },
                         onToggleEnable = { actions.setEnable(plugin.id, it) },
                         onPickPlatform = { platformSheetPlugin = plugin },
+                        onCheckUpdate = {
+                            val hasUrl = plugin.sourceUrl.isNotBlank() ||
+                                plugin.homepage.trim().substringBefore('?').endsWith(".js", ignoreCase = true)
+                            if (hasUrl) {
+                                actions.checkUpdate(plugin.id)
+                            } else {
+                                updateUrlInput = plugin.sourceUrl.ifBlank { plugin.homepage }
+                                updateUrlPlugin = plugin
+                            }
+                        },
+                        onUpdateByUrl = {
+                            updateUrlInput = plugin.sourceUrl.ifBlank { plugin.homepage }
+                            updateUrlPlugin = plugin
+                        },
                         onDetect = { detectChoicePlugin = plugin },
                         onDelete = { pendingDelete = plugin },
                     )
@@ -435,8 +477,8 @@ fun PluginManageScreen(
                         onClick = { filePicker.launch(arrayOf("*/*")) },
                     )
                     ImportTile(
-                        title = "从连接导入",
-                        subtitle = "填写脚本直链",
+                        title = "从链接导入",
+                        subtitle = "脚本直链",
                         icon = Icons.Filled.Link,
                         modifier = Modifier.weight(1f),
                         onClick = {
@@ -453,7 +495,7 @@ fun PluginManageScreen(
     if (showUrlSheet) {
         AppBottomSheet(onDismissRequest = { if (!importingUrl) showUrlSheet = false }) {
             Column(Modifier.padding(horizontal = AppSpacing.page)) {
-                SheetHeader(title = "从连接导入", onClose = { if (!importingUrl) showUrlSheet = false })
+                SheetHeader(title = "从链接导入", onClose = { if (!importingUrl) showUrlSheet = false })
                 Spacer(Modifier.height(AppSpacing.lg))
                 OutlinedTextField(
                     value = urlInput,
@@ -527,7 +569,7 @@ fun PluginManageScreen(
                         )
                         Spacer(Modifier.width(AppSpacing.sm))
                         Text(
-                            text = engineError ?: if (running) "插件已加载，暂未发现运行异常。" else "插件尚未加载。",
+                            text = engineError ?: if (running) "运行正常" else "未加载",
                             fontSize = 12.sp,
                             color = if (engineError.isNullOrBlank()) TextPrimary else AccentRose,
                         )
@@ -540,12 +582,6 @@ fun PluginManageScreen(
                         StatusStat("启动失败", if (engineError.isNullOrBlank()) 0 else 1, Modifier.weight(1f))
                     }
                 }
-                Spacer(Modifier.height(AppSpacing.sm))
-                Text(
-                    text = "当前播放不受影响；正在取链或检测的任务会中断。",
-                    fontSize = 10.5.sp,
-                    color = TextMuted,
-                )
                 Spacer(Modifier.height(AppSpacing.xl))
                 AppSolidButton(
                     text = "重新加载",
@@ -573,7 +609,7 @@ fun PluginManageScreen(
 
         AppBottomSheet(onDismissRequest = { showPlaybackSheet = false }) {
             Column(Modifier.padding(horizontal = AppSpacing.page)) {
-                SheetHeader(title = "播放设置", subtitle = "修改后立即生效", onClose = { showPlaybackSheet = false })
+                SheetHeader(title = "播放设置", onClose = { showPlaybackSheet = false })
                 Spacer(Modifier.height(AppSpacing.xl))
                 Text("音源选择", fontSize = 12.sp, color = TextSoft)
                 Spacer(Modifier.height(AppSpacing.xs))
@@ -671,15 +707,13 @@ fun PluginManageScreen(
                 Spacer(Modifier.height(AppSpacing.sm))
                 DetectChoiceRow(
                     title = "全档检测",
-                    subtitle = "检测声明的全部音质",
+                    subtitle = "全部音质",
                     icon = Icons.Filled.Tune,
                     accent = PrimaryBrown,
                 ) {
                     detectChoicePlugin = null
                     actions.startPluginDetect(plugin.id, false)
                 }
-                Spacer(Modifier.height(AppSpacing.sm))
-                Text("逐档检测样本，不下载整首歌曲。", fontSize = 10.5.sp, color = TextMuted)
                 Spacer(Modifier.height(AppSpacing.xxxl))
             }
         }
@@ -731,8 +765,6 @@ fun PluginManageScreen(
                         trackColor = Stone100,
                     )
                 }
-                Spacer(Modifier.height(AppSpacing.sm))
-                Text("样本结果不代表全部歌曲", fontSize = 10.5.sp, color = TextMuted)
                 Spacer(Modifier.height(AppSpacing.lg))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -794,6 +826,52 @@ fun PluginManageScreen(
         }
     }
 
+    updateUrlPlugin?.let { plugin ->
+        AppBottomSheet(onDismissRequest = { if (!updatingByUrl) updateUrlPlugin = null }) {
+            Column(Modifier.padding(horizontal = AppSpacing.page)) {
+                SheetHeader(
+                    title = "更新插件 · ${plugin.name}",
+                    onClose = { if (!updatingByUrl) updateUrlPlugin = null },
+                )
+                Spacer(Modifier.height(AppSpacing.lg))
+                OutlinedTextField(
+                    value = updateUrlInput,
+                    onValueChange = { updateUrlInput = it },
+                    placeholder = { Text("https://example.com/source.js") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Surface,
+                        unfocusedContainerColor = Surface,
+                        focusedBorderColor = PrimaryBrown,
+                        unfocusedBorderColor = CardBorder,
+                    ),
+                )
+                Spacer(Modifier.height(AppSpacing.xl))
+                AppSolidButton(
+                    text = if (updatingByUrl) "更新中…" else "检查并更新",
+                    enabled = !updatingByUrl && updateUrlInput.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(vertical = 12.dp),
+                    onClick = {
+                        updatingByUrl = true
+                        actions.updateFromUrl(plugin.id, updateUrlInput) { ok, message ->
+                            updatingByUrl = false
+                            if (ok) {
+                                updateUrlPlugin = null
+                                updateUrlInput = ""
+                            } else {
+                                onToast(message)
+                            }
+                        }
+                    },
+                )
+                Spacer(Modifier.height(AppSpacing.page))
+            }
+        }
+    }
+
     pendingDelete?.let { plugin ->
         AppConfirmDialog(
             onDismissRequest = { pendingDelete = null },
@@ -832,6 +910,8 @@ private fun PluginCard(
     onActivate: () -> Unit,
     onToggleEnable: (Boolean) -> Unit,
     onPickPlatform: () -> Unit,
+    onCheckUpdate: () -> Unit,
+    onUpdateByUrl: () -> Unit,
     onDetect: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -921,6 +1001,20 @@ private fun PluginCard(
                         onClick = {
                             menuExpanded = false
                             onActivate()
+                        },
+                    )
+                    AppDropdownItem(
+                        text = "检查更新",
+                        onClick = {
+                            menuExpanded = false
+                            onCheckUpdate()
+                        },
+                    )
+                    AppDropdownItem(
+                        text = "通过链接更新",
+                        onClick = {
+                            menuExpanded = false
+                            onUpdateByUrl()
                         },
                     )
                     AppDropdownItem(

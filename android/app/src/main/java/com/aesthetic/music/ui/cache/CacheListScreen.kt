@@ -179,7 +179,7 @@ fun CacheListScreen(
         AppConfirmDialog(
             onDismissRequest = { showClearConfirm = false },
             title = "清空全部缓存",
-            message = "将删除已缓存的 ${songs.size} 首歌曲（共 $totalSizeText）。\n下次播放这些歌曲时需要重新联网加载。",
+            message = "确定删除已缓存的 ${songs.size} 首歌曲（共 $totalSizeText）？",
             confirmText = "清空",
             onConfirm = {
                 showClearConfirm = false

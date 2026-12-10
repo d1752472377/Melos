@@ -220,7 +220,7 @@ fun HistoryScreen(
         AppConfirmDialog(
             onDismissRequest = { showClearConfirm = false },
             title = "清空播放历史",
-            message = "将删除全部 ${songs.size} 条播放记录，此操作不可恢复。",
+            message = "确定清空全部 ${songs.size} 条播放记录？",
             confirmText = "清空",
             onConfirm = {
                 showClearConfirm = false

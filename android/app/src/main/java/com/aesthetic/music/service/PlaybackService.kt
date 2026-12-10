@@ -1,5 +1,6 @@
 package com.aesthetic.music.service
 
+import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -218,7 +219,16 @@ class PlaybackService : MediaSessionService() {
         try {
             super.onUpdateNotification(session, startInForeground)
         } catch (e: Exception) {
-            LogReporter.w("PlaybackService", "更新媒体通知失败", e)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                e is ForegroundServiceStartNotAllowedException
+            ) {
+                android.util.Log.w("PlaybackService", "后台受限，无法提升前台通知，降级为普通通知更新: ${e.message}")
+                if (startInForeground) {
+                    runCatching { super.onUpdateNotification(session, false) }
+                }
+            } else {
+                LogReporter.w("PlaybackService", "更新媒体通知失败", e)
+            }
         }
     }
 
@@ -286,7 +296,13 @@ class PlaybackService : MediaSessionService() {
                         startForeground(NOTIFICATION_ID, buildForegroundNotification())
                         foregroundedWithId = NOTIFICATION_ID
                     } catch (e: Exception) {
-                        LogReporter.w("PlaybackService", "保持前台服务失败", e)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                            e is ForegroundServiceStartNotAllowedException
+                        ) {
+                            android.util.Log.w("PlaybackService", "后台受限，无法调用 startForeground: ${e.message}")
+                        } else {
+                            LogReporter.w("PlaybackService", "保持前台服务失败", e)
+                        }
                     }
                 }
 

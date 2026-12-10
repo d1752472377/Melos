@@ -200,10 +200,10 @@ fun SettingsCacheDestination(
     val kind = pendingClear
     if (kind != null) {
         val (title, message) = when (kind) {
-            CacheKind.MUSIC -> "清理下载音乐" to "将删除全部边听边下产生的音频文件（含索引记录）。清理后再次播放需要重新联网获取。"
-            CacheKind.IMAGES -> "清理图片缓存" to "将删除专辑封面等图片缓存。清理后浏览时会重新下载，不影响本地文件。"
-            CacheKind.TEMP -> "清理临时文件" to "将删除下载分片与其它临时数据。此操作不影响已缓存的歌曲。"
-            CacheKind.ALL -> "清理全部缓存" to "将清空下载音乐、图片缓存与临时文件，共 ${manage.breakdown?.total?.let { com.aesthetic.music.data.cache.CacheCenter.formatSize(it) } ?: "0 B"}。"
+            CacheKind.MUSIC -> "清理下载音乐" to "确定清空已缓存的音频文件？"
+            CacheKind.IMAGES -> "清理图片缓存" to "确定清空封面等图片缓存？"
+            CacheKind.TEMP -> "清理临时文件" to "确定清空下载分片与临时数据？"
+            CacheKind.ALL -> "清理全部缓存" to "确定清空全部缓存（共 ${manage.breakdown?.total?.let { com.aesthetic.music.data.cache.CacheCenter.formatSize(it) } ?: "0 B"}）？"
         }
         CacheClearConfirmDialog(
             title = title,

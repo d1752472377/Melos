@@ -205,14 +205,6 @@ private fun CenterDisc(
     onOpenPlayer: () -> Unit,
     onDark: Boolean = false,
 ) {
-    val progressState = progressFlow?.collectAsState()
-    val progress = progressState?.value
-    val fraction = if (progress != null && progress.durationMs > 0) {
-        (progress.positionMs.toFloat() / progress.durationMs.toFloat()).coerceIn(0f, 1f)
-    } else 0f
-
-    val shouldShowProgress = progress != null && progress.durationMs > 0
-
     val tone = rememberCoverTone(currentArtwork)
     val coverHsv = remember(tone) {
         FloatArray(3).also { AndroidColor.colorToHSV(tone.toArgb(), it) }
@@ -251,34 +243,12 @@ private fun CenterDisc(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(modifier = Modifier.size(DiscRingSize)) {
-            val strokeWidth = DiscRingStroke.toPx()
-            val halfStroke = strokeWidth / 2f
-            val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
-            val topLeft = Offset(halfStroke, halfStroke)
-
-            if (shouldShowProgress) {
-                drawArc(
-                    color = ringTrack,
-                    startAngle = 0f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth)
-                )
-                if (fraction > 0f) {
-                    drawArc(
-                        color = ringProgress,
-                        startAngle = -90f,
-                        sweepAngle = 360f * fraction,
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                    )
-                }
-            }
+        if (progressFlow != null) {
+            DiscProgressRing(
+                progressFlow = progressFlow,
+                ringTrack = ringTrack,
+                ringProgress = ringProgress,
+            )
         }
 
         Box(
@@ -326,6 +296,49 @@ private fun CenterDisc(
                     .clip(CircleShape)
                     .background(DiscSpindleColor),
             )
+        }
+    }
+}
+
+@Composable
+private fun DiscProgressRing(
+    progressFlow: StateFlow<PlaybackProgress>,
+    ringTrack: Color,
+    ringProgress: Color,
+) {
+    val progress by progressFlow.collectAsState()
+    val shouldShowProgress = progress.durationMs > 0
+    val fraction = if (shouldShowProgress) {
+        (progress.positionMs.toFloat() / progress.durationMs.toFloat()).coerceIn(0f, 1f)
+    } else 0f
+
+    Canvas(modifier = Modifier.size(DiscRingSize)) {
+        val strokeWidth = DiscRingStroke.toPx()
+        val halfStroke = strokeWidth / 2f
+        val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
+        val topLeft = Offset(halfStroke, halfStroke)
+
+        if (shouldShowProgress) {
+            drawArc(
+                color = ringTrack,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = strokeWidth),
+            )
+            if (fraction > 0f) {
+                drawArc(
+                    color = ringProgress,
+                    startAngle = -90f,
+                    sweepAngle = 360f * fraction,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                )
+            }
         }
     }
 }

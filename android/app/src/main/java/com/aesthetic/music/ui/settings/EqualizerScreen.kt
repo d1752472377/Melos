@@ -245,7 +245,7 @@ fun EqualizerScreen(
 
                             if (hasBoost && eqState.preampGain > -1f) {
                                 Text(
-                                    text = "💡 提示：存在增益提升段，建议适当调低预衰减以避免音频削波失真。",
+                                    text = "存在增益提升，可适当调低预衰减防削波",
                                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                                     color = AppColors.amber
                                 )

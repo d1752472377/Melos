@@ -106,23 +106,9 @@ fun SongRow(
                 modifier = Modifier.height(13.dp).padding(horizontal = AppSpacing.xs),
             )
         }
-        Spacer(Modifier.width(AppSpacing.xxs))
         if (actions != null) {
+            Spacer(Modifier.width(AppSpacing.xxs))
             actions()
-        } else {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Filled.MoreHoriz,
-                    contentDescription = "更多操作",
-                    tint = TextMuted,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
         }
     }
 }

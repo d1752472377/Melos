@@ -102,8 +102,9 @@ import com.aesthetic.music.ui.components.KeepScreenOn
 import com.aesthetic.music.ui.theme.Rose
 import com.aesthetic.music.ui.player.lyrics.MelosLyricsView
 import kotlinx.coroutines.android.awaitFrame
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
@@ -151,25 +152,24 @@ fun PlayerScreen(
     hazeState: HazeState? = null,
 ) {
     val song = state.currentSong
-    val progress by progressFlow.collectAsState()
     val animatedPositionState = remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(song?.platform, song?.id) {
         if (song != null) onEnsureLyrics()
     }
 
-    LaunchedEffect(state.isPlaying, progress.positionMs, state.speed) {
-        animatedPositionState.longValue = progress.positionMs
-        if (state.isPlaying) {
-            val baseWallTime = System.currentTimeMillis()
-            val basePos = progress.positionMs
-            while (isActive) {
-                awaitFrame()
-                val elapsed = ((System.currentTimeMillis() - baseWallTime) * state.speed).toLong()
-                val newPos = (basePos + elapsed).coerceAtMost(
-                    progress.durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE
-                )
-                animatedPositionState.longValue = newPos
+    LaunchedEffect(progressFlow, state.isPlaying, state.speed) {
+        progressFlow.collectLatest { progress ->
+            animatedPositionState.longValue = progress.positionMs
+            if (state.isPlaying) {
+                val baseWallTime = android.os.SystemClock.elapsedRealtime()
+                val basePos = progress.positionMs
+                val maxPos = progress.durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE
+                while (isActive) {
+                    awaitFrame()
+                    val elapsed = ((android.os.SystemClock.elapsedRealtime() - baseWallTime) * state.speed).toLong()
+                    animatedPositionState.longValue = (basePos + elapsed).coerceAtMost(maxPos)
+                }
             }
         }
     }
@@ -412,8 +412,7 @@ fun PlayerScreen(
 
             BottomControls(
                 state = state,
-                positionMs = progress.positionMs,
-                durationMs = progress.durationMs,
+                progressFlow = progressFlow,
                 onToggle = onToggle,
                 onNext = onNext,
                 onPrevious = onPrevious,
@@ -516,8 +515,11 @@ private fun AnimatedCoverBox(
     var containerWidthPx by remember { mutableFloatStateOf(1000f) }
 
     val vinylRotation = remember { Animatable(0f) }
-    LaunchedEffect(isPlaying) {
-        if (isPlaying) {
+    val needsDiscSpin = theme == PlayerTheme.COVER ||
+        theme == PlayerTheme.RECORD_SHELF ||
+        theme == PlayerTheme.LUMINOUS_CD
+    LaunchedEffect(isPlaying, needsDiscSpin) {
+        if (isPlaying && needsDiscSpin) {
             while (isActive) {
                 vinylRotation.animateTo(
                     targetValue = vinylRotation.value + 360f,
@@ -719,8 +721,7 @@ private fun AnimatedCoverBox(
 @Composable
 private fun BottomControls(
     state: PlayerState,
-    positionMs: Long,
-    durationMs: Long,
+    progressFlow: StateFlow<PlaybackProgress>,
     onToggle: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
@@ -728,6 +729,9 @@ private fun BottomControls(
     onTogglePlayMode: () -> Unit,
     onOpenQueue: () -> Unit,
 ) {
+    val progress by progressFlow.collectAsState()
+    val positionMs = progress.positionMs
+    val durationMs = progress.durationMs
     var isDragging by remember { mutableStateOf(false) }
     var dragPositionMs by remember { mutableFloatStateOf(0f) }
     var pendingSeekMs by remember { mutableStateOf<Long?>(null) }

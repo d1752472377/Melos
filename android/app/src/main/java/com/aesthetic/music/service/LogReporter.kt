@@ -156,7 +156,12 @@ object LogReporter {
             val prev = dedup[fp]
             if (prev != null && now - prev.first < DEDUP_WINDOW_MS) {
                 val old = prev.second
-                dedup[fp] = prev.first to old.copy(count = old.count + 1)
+                val updated = old.copy(count = old.count + 1)
+                dedup[fp] = prev.first to updated
+                val idx = queue.indexOfLast { it === old }
+                if (idx >= 0) {
+                    queue[idx] = updated
+                }
                 return
             }
             dedup[fp] = now to item

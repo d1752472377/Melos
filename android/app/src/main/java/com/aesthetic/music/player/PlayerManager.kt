@@ -1,5 +1,7 @@
 package com.aesthetic.music.player
 
+import android.app.ActivityManager
+import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Context
 import android.media.AudioManager
 import android.media.AudioRecordingConfiguration
@@ -16,10 +18,13 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.aesthetic.music.data.MusicRepository
 import com.aesthetic.music.data.model.Song
 import com.aesthetic.music.data.settings.PlayerSessionStore
@@ -149,8 +154,12 @@ class PlayerManager private constructor(private val appContext: Context) {
     private val repository = MusicRepository()
 
     val player: ExoPlayer by lazy {
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(true)
+        val dataSourceFactory = DefaultDataSource.Factory(appContext, httpFactory)
         ExoPlayer.Builder(appContext)
             .setRenderersFactory(EqRenderersFactory(appContext, MelosEqualizer.processor))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -179,7 +188,10 @@ class PlayerManager private constructor(private val appContext: Context) {
     }
 
     private val _state = MutableStateFlow(
-        PlayerState(speed = SettingsStore.getPlaybackSpeed())
+        PlayerState(
+            playMode = SettingsStore.getPlayMode(),
+            speed = SettingsStore.getPlaybackSpeed(),
+        )
     )
     val state: StateFlow<PlayerState> = _state.asStateFlow()
 
@@ -359,7 +371,7 @@ class PlayerManager private constructor(private val appContext: Context) {
 
     private fun preloadNextIfEnabled() {
         val s = _state.value
-        if (s.queue.size <= 1) return
+        if (s.queue.size <= 1 || s.playMode == PlayMode.REPEAT) return
         val nextIndex = (s.currentIndex + 1) % s.queue.size
         val next = s.queue.getOrNull(nextIndex) ?: return
         if (next.id.isBlank()) return
@@ -606,12 +618,23 @@ class PlayerManager private constructor(private val appContext: Context) {
             override fun onPlayerError(error: PlaybackException) {
                 releaseTransitionLock()
                 val song = _state.value.currentSong
+                val gen = playGeneration
+                if (error.errorCode == PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED &&
+                    !decoderRecoveryAttempted
+                ) {
+                    decoderRecoveryAttempted = true
+                    android.util.Log.w("PlayerManager", "解码器资源被回收，尝试原地恢复: ${song?.platform}:${song?.id}")
+                    val pos = player.currentPosition.coerceAtLeast(0L)
+                    player.prepare()
+                    if (pos > 0L) player.seekTo(pos)
+                    player.play()
+                    return
+                }
                 LogReporter.e(
                     "PlayerManager",
                     "播放错误 song=${song?.platform}:${song?.id} code=${error.errorCodeName}",
                     error,
                 )
-                val gen = playGeneration
                 _state.value = _state.value.copy(
                     isLoading = false,
                     errorMessage = "播放错误: ${error.errorCodeName}",
@@ -634,7 +657,19 @@ class PlayerManager private constructor(private val appContext: Context) {
         onStateChanged?.invoke(s)
     }
 
+    private fun isAppInForeground(): Boolean {
+        val am = appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
+        val pid = android.os.Process.myPid()
+        val proc = am.runningAppProcesses?.firstOrNull { it.pid == pid } ?: return false
+        return proc.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+    }
+
     private fun startPlaybackService() {
+        if (com.aesthetic.music.service.PlaybackService.isRunning()) return
+        // Android 12+ 禁止在纯后台直接 startForegroundService，服务尚未启动时跳过，避免循环触发异常刷屏
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && !isAppInForeground()) {
+            return
+        }
         try {
             com.aesthetic.music.service.PlaybackService.ensureChannelExists(appContext)
             val intent = android.content.Intent(appContext, com.aesthetic.music.service.PlaybackService::class.java)
@@ -644,7 +679,13 @@ class PlayerManager private constructor(private val appContext: Context) {
                 appContext.startService(intent)
             }
         } catch (e: Exception) {
-            LogReporter.w("PlayerManager", "启动播放服务失败", e)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S &&
+                e is ForegroundServiceStartNotAllowedException
+            ) {
+                android.util.Log.w("PlayerManager", "后台受限，暂不拉起前台播放服务: ${e.message}")
+            } else {
+                LogReporter.w("PlayerManager", "启动播放服务失败", e)
+            }
         }
     }
 
@@ -777,6 +818,7 @@ class PlayerManager private constructor(private val appContext: Context) {
     }
 
     private var consecutivePlayFailures = 0
+    private var decoderRecoveryAttempted = false
 
     private fun skipAfterFailure(gen: Long, reason: String): Boolean {
         val s = _state.value
@@ -803,6 +845,7 @@ class PlayerManager private constructor(private val appContext: Context) {
             return
         }
         val gen = ++playGeneration
+        decoderRecoveryAttempted = false
         acquireTransitionLock()
         startPlaybackService()
         _progress.value = PlaybackProgress()
@@ -862,7 +905,6 @@ class PlayerManager private constructor(private val appContext: Context) {
                     resolved?.also { UrlCache.put(urlKey, it) }
                 }
             }
-            if (gen != playGeneration) return@launch
             if (gen != playGeneration) return@launch
             if (cached == null && onlineUrl.isNullOrBlank()) {
                 setLyricsLoading(false, gen)
@@ -1134,12 +1176,14 @@ class PlayerManager private constructor(private val appContext: Context) {
             PlayMode.REPEAT -> PlayMode.SHUFFLE
             PlayMode.SHUFFLE -> PlayMode.SEQUENCE
         }
+        SettingsStore.setPlayMode(next)
         _state.value = _state.value.copy(playMode = next)
         notifyState()
     }
 
     fun setPlayMode(mode: PlayMode) {
         if (_state.value.playMode == mode) return
+        SettingsStore.setPlayMode(mode)
         _state.value = _state.value.copy(playMode = mode)
         notifyState()
     }
@@ -1153,6 +1197,7 @@ class PlayerManager private constructor(private val appContext: Context) {
             PlayMode.SEQUENCE -> {
                 val s = _state.value
                 if (s.currentIndex >= s.queue.lastIndex && s.currentIndex >= 0) {
+                    releaseTransitionLock()
                     player.pause()
                     player.seekTo(0)
                     _progress.value = PlaybackProgress()
@@ -1162,6 +1207,7 @@ class PlayerManager private constructor(private val appContext: Context) {
                 }
             }
             PlayMode.REPEAT -> {
+                releaseTransitionLock()
                 statsSongKey = null
                 com.aesthetic.music.service.StatsTracker.pauseSegment()
                 player.seekTo(0)
@@ -1175,6 +1221,7 @@ class PlayerManager private constructor(private val appContext: Context) {
                     saveSession(positionOverride = 0L)
                     playCurrent()
                 } else {
+                    releaseTransitionLock()
                     statsSongKey = null
                     com.aesthetic.music.service.StatsTracker.pauseSegment()
                     player.seekTo(0)
@@ -1337,6 +1384,7 @@ class PlayerManager private constructor(private val appContext: Context) {
         notifyState()
         sleepJob = scope.launch {
             val deadline = SystemClock.elapsedRealtime() + total
+            var lastEmittedSec = -1L
             while (isActive) {
                 val remain = (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0)
                 if (remain <= 0) {
@@ -1346,11 +1394,17 @@ class PlayerManager private constructor(private val appContext: Context) {
                     notifyState()
                     return@launch
                 }
-                _state.value = _state.value.copy(sleepRemainingMs = remain)
+                val remainSec = (remain + 999L) / 1000L
+                if (remainSec != lastEmittedSec) {
+                    lastEmittedSec = remainSec
+                    _state.value = _state.value.copy(sleepRemainingMs = remain)
+                }
                 if (remain <= 10_000) {
                     player.setVolume((remain / 10_000f).coerceIn(0f, 1f))
+                    delay(200)
+                } else {
+                    delay(1000)
                 }
-                delay(200)
             }
         }
     }

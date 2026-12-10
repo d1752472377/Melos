@@ -30,6 +30,7 @@ data class SourcePlugin(
     val author: String = "",
     val description: String = "",
     val homepage: String = "",
+    val sourceUrl: String = "",
     val targetPlatform: String = "",
     val declaredSources: List<String> = emptyList(),
     val enable: Boolean = true,

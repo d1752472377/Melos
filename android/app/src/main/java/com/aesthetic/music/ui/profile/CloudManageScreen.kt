@@ -448,7 +448,7 @@ fun CloudManageScreen(
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = "全端自动保持最新，换机登录即时漫游",
+                        text = "换机登录自动同步",
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                         color = TextSoft,
                     )
@@ -458,44 +458,29 @@ fun CloudManageScreen(
 
                 CloudSyncScopeItem(
                     icon = Icons.Filled.MusicNote,
-                    title = "我的收藏与自建歌单",
-                    subtitle = "收藏曲目、自建歌单列表与自定义排布顺序",
+                    title = "收藏与歌单",
+                    subtitle = "收藏曲目、自建歌单与排序",
                 )
                 CloudSyncScopeItem(
                     icon = Icons.Filled.History,
-                    title = "最近播放与漫游",
-                    subtitle = "跨设备接续播放，延续音乐体验",
+                    title = "播放历史",
+                    subtitle = "跨设备接续播放",
                 )
                 CloudSyncScopeItem(
                     icon = Icons.Filled.BarChart,
-                    title = "听歌时长与统计分析",
-                    subtitle = "精准沉淀听歌数据与音乐报告",
+                    title = "听歌统计",
+                    subtitle = "收听时长与报告",
                 )
                 CloudSyncScopeItem(
                     icon = Icons.Filled.Tune,
-                    title = "个人资料与偏好",
-                    subtitle = "头像、昵称、个性签名及应用偏好",
+                    title = "资料与偏好",
+                    subtitle = "头像、昵称与应用设置",
                 )
                 CloudSyncScopeItem(
                     icon = Icons.Filled.Extension,
-                    title = "音源脚本与插件",
-                    subtitle = "已导入的音源插件与配置状态",
+                    title = "音源插件",
+                    subtitle = "已导入脚本与配置",
                 )
-
-                Spacer(Modifier.height(AppSpacing.sm))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Stone100)
-                        .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.sm),
-                ) {
-                    Text(
-                        text = "提示：所有数据均与您的账号安全绑定，登录任意设备即可完整同步，无需手动备份或迁移。",
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 16.sp),
-                        color = TextSoft,
-                    )
-                }
             }
 
             Spacer(Modifier.height(AppSpacing.xxl))
@@ -512,7 +497,7 @@ fun CloudManageScreen(
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "退出后需重新验证账号登录",
+                            text = "退出后需重新登录",
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                             color = TextSoft,
                         )

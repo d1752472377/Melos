@@ -49,6 +49,9 @@ class SourceController(
     private val _detecting = MutableStateFlow(false)
     val detecting: StateFlow<Boolean> = _detecting.asStateFlow()
 
+    private val _checkingUpdates = MutableStateFlow(false)
+    val checkingUpdates: StateFlow<Boolean> = _checkingUpdates.asStateFlow()
+
     private val _detectProgress = MutableStateFlow(0 to 0)
     val detectProgress: StateFlow<Pair<Int, Int>> = _detectProgress.asStateFlow()
 
@@ -87,14 +90,14 @@ class SourceController(
         _activeId.value = SourceRegistryStore.activeId()
     }
 
-    fun importFromContent(content: String, targetPlatform: String) {
+    fun importFromContent(content: String, targetPlatform: String, sourceUrl: String = "") {
         val problem = validate(content)
         if (problem != null) {
             onToast(problem)
             return
         }
         val meta = UserApiStore.parseScriptHeader(content)
-        val plugin = SourceRegistryStore.pluginFromMeta(meta, platformCode(targetPlatform), content)
+        val plugin = SourceRegistryStore.pluginFromMeta(meta, platformCode(targetPlatform), content, sourceUrl)
         refresh()
         scope.launch {
             val result = SourceManager.activate(plugin.id)
@@ -163,8 +166,151 @@ class SourceController(
                 onFinished(false, problem)
                 return@launch
             }
-            importFromContent(content, targetPlatform)
+            importFromContent(content, targetPlatform, sourceUrl = trimmed)
             onFinished(true, "导入成功")
+        }
+    }
+
+    private fun resolveUpdateUrl(plugin: SourcePlugin): String? {
+        if (plugin.sourceUrl.isNotBlank()) return plugin.sourceUrl.trim()
+        val home = plugin.homepage.trim()
+        if ((home.startsWith("http://", ignoreCase = true) || home.startsWith("https://", ignoreCase = true)) &&
+            home.substringBefore('?').endsWith(".js", ignoreCase = true)
+        ) {
+            return home
+        }
+        return null
+    }
+
+    private suspend fun fetchScript(url: String): String = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", BROWSER_UA)
+            .header("Cache-Control", "no-cache")
+            .build()
+        httpClient.newCall(request).execute().use { resp ->
+            if (!resp.isSuccessful) throw Exception("HTTP ${resp.code}")
+            resp.body?.string().orEmpty()
+        }
+    }
+
+    private suspend fun applyRemoteUpdate(plugin: SourcePlugin, url: String): Pair<Boolean, String> {
+        val content = fetchScript(url)
+        val problem = validate(content)
+        if (problem != null) return false to problem
+
+        val oldContent = SourceRegistryStore.getContent(plugin.id)
+        val meta = UserApiStore.parseScriptHeader(content)
+        val sameContent = oldContent != null && oldContent.trim() == content.trim()
+        val sameVersion = meta.version == plugin.version
+        if (sameContent && sameVersion && plugin.sourceUrl == url) {
+            return false to "「${plugin.name}」已是最新版本 (v${plugin.version})"
+        }
+
+        val updated = plugin.copy(
+            name = meta.name.ifBlank { plugin.name },
+            version = meta.version.ifBlank { plugin.version },
+            author = meta.author.ifBlank { plugin.author },
+            description = meta.description.ifBlank { plugin.description },
+            homepage = meta.homepage.ifBlank { plugin.homepage },
+            sourceUrl = url,
+        )
+        SourceRegistryStore.upsert(updated, content)
+        refresh()
+        if (SourceRegistryStore.activeId() == plugin.id || loadedPluginId.value == plugin.id) {
+            SourceManager.activate(plugin.id)
+            refresh()
+        }
+        val verNote = if (meta.version != plugin.version) " v${plugin.version} → v${updated.version}" else " (v${updated.version})"
+        return true to "已更新「${updated.name}」$verNote"
+    }
+
+    fun checkPluginUpdate(id: String) {
+        if (_checkingUpdates.value) return
+        val plugin = SourceRegistryStore.find(id) ?: return
+        val url = resolveUpdateUrl(plugin)
+        if (url == null) {
+            onToast("「${plugin.name}」无更新链接，可使用「通过链接更新」")
+            return
+        }
+        _checkingUpdates.value = true
+        scope.launch {
+            try {
+                val (_, msg) = applyRemoteUpdate(plugin, url)
+                onToast(msg)
+            } catch (e: Exception) {
+                Log.w(TAG, "检查插件更新失败: ${e.message}")
+                onToast("检查更新失败：${e.message ?: "网络异常"}")
+            } finally {
+                _checkingUpdates.value = false
+            }
+        }
+    }
+
+    fun updatePluginFromUrl(id: String, url: String, onFinished: (Boolean, String) -> Unit) {
+        val trimmed = url.trim()
+        if (trimmed.isEmpty()) {
+            onFinished(false, "请填写脚本链接")
+            return
+        }
+        if (!trimmed.startsWith("http://", ignoreCase = true) &&
+            !trimmed.startsWith("https://", ignoreCase = true)
+        ) {
+            onFinished(false, "链接需要以 http:// 或 https:// 开头")
+            return
+        }
+        val plugin = SourceRegistryStore.find(id) ?: run {
+            onFinished(false, "插件不存在")
+            return
+        }
+        _checkingUpdates.value = true
+        scope.launch {
+            try {
+                val (_, msg) = applyRemoteUpdate(plugin, trimmed)
+                onToast(msg)
+                onFinished(true, msg)
+            } catch (e: Exception) {
+                Log.w(TAG, "链接更新插件失败: ${e.message}")
+                onFinished(false, "更新失败：${e.message ?: "网络异常"}")
+            } finally {
+                _checkingUpdates.value = false
+            }
+        }
+    }
+
+    fun checkAllUpdates() {
+        if (_checkingUpdates.value) return
+        val candidates = SourceRegistryStore.list().mapNotNull { p ->
+            resolveUpdateUrl(p)?.let { p to it }
+        }
+        if (candidates.isEmpty()) {
+            onToast("暂无可检查更新的在线插件")
+            return
+        }
+        _checkingUpdates.value = true
+        scope.launch {
+            var updated = 0
+            var upToDate = 0
+            var failed = 0
+            try {
+                for ((plugin, url) in candidates) {
+                    try {
+                        val (didUpdate, _) = applyRemoteUpdate(plugin, url)
+                        if (didUpdate) updated++ else upToDate++
+                    } catch (_: Exception) {
+                        failed++
+                    }
+                }
+                onToast(
+                    buildString {
+                        if (updated > 0) append("已更新 $updated 个插件")
+                        else append("全部已是最新 ($upToDate)")
+                        if (failed > 0) append("，失败 $failed 个")
+                    }
+                )
+            } finally {
+                _checkingUpdates.value = false
+            }
         }
     }
 

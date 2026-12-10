@@ -102,6 +102,16 @@ fun HomeScreen(
 
     val targetPlaylist = dailyPlaylists.firstOrNull() ?: hotPlaylists.firstOrNull()
 
+    val heroPages = remember(dailyPlaylists, hotPlaylists) {
+        (dailyPlaylists + hotPlaylists).distinctBy { it.id }.take(3)
+    }
+    val heroPreviewSongs = remember(recommendSongs, poolSongs) {
+        (if (recommendSongs.isNotEmpty()) recommendSongs else poolSongs).take(3)
+    }
+    val randomPlaylists = remember(hotPlaylists, dailyPlaylists) {
+        (hotPlaylists + dailyPlaylists).distinctBy { it.id }
+    }
+
     LaunchedEffect(targetPlaylist?.id, targetPlaylist?.platform) {
         val pl = targetPlaylist
         if (pl != null && pl.id.isNotBlank()) {
@@ -151,8 +161,8 @@ fun HomeScreen(
                     HomeDailyHero(
                         title = timeScene.title,
                         subtitle = timeScene.category,
-                        pages = (dailyPlaylists + hotPlaylists).distinctBy { it.id }.take(3),
-                        previewSongs = (if (recommendSongs.isNotEmpty()) recommendSongs else poolSongs).take(3),
+                        pages = heroPages,
+                        previewSongs = heroPreviewSongs,
                         isLoadingSongs = isLoadingRecommendSongs && recommendSongs.isEmpty(),
                         isPlaying = isPlaying,
                         onOpenPlaylist = onOpenPlaylistDetail,
@@ -170,7 +180,7 @@ fun HomeScreen(
 
             item(key = "home_random_playlists") {
                 RandomPlaylistSection(
-                    playlists = (hotPlaylists + dailyPlaylists).distinctBy { it.id },
+                    playlists = randomPlaylists,
                     onOpenMore = onOpenSheetSquare,
                     onOpenPlaylist = onOpenPlaylistDetail,
                 )

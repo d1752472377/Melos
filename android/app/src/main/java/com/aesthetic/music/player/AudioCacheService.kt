@@ -208,13 +208,18 @@ object AudioCacheService {
                 synchronized(indexLock) { if (selfJob != null) downloadJobs[key] = selfJob }
 
                 var attempt = 0
-                while (attempt < maxAttempts && done == null) {
+                var permanentHttpError = false
+                while (attempt < maxAttempts && done == null && !permanentHttpError) {
                     attempt++
                     val tmp = File(dir, "$baseName.$ext.tmp-${System.nanoTime()}")
                     try {
                         tmp.delete()
                         client.newCall(Request.Builder().url(url).build()).execute().use { resp ->
                             if (!resp.isSuccessful) {
+                                lastError = java.io.IOException("HTTP ${resp.code}")
+                                if (resp.code in intArrayOf(401, 403, 404, 410)) {
+                                    permanentHttpError = true
+                                }
                                 tmp.delete()
                             } else {
                                 resp.body?.byteStream()?.use { input ->
@@ -234,9 +239,11 @@ object AudioCacheService {
                                         enforceCacheLimitIfNeeded(context)
                                         done = target.absolutePath
                                     } else {
+                                        lastError = java.io.IOException("缓存文件重命名失败")
                                         tmp.delete()
                                     }
                                 } else {
+                                    lastError = java.io.IOException("音频文件过小(${tmp.length()}B)")
                                     tmp.delete()
                                 }
                             }
@@ -248,7 +255,7 @@ object AudioCacheService {
                         lastError = e
                         tmp.delete()
                     }
-                    if (done == null && attempt < maxAttempts) delay(800L * attempt)
+                    if (done == null && !permanentHttpError && attempt < maxAttempts) delay(800L * attempt)
                 }
             } finally {
                 synchronized(indexLock) { if (downloadJobs[key] === selfJob) downloadJobs.remove(key) }

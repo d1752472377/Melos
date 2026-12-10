@@ -175,6 +175,7 @@ object SourceRegistryStore {
         meta: ScriptMetadata,
         targetPlatform: String,
         content: String,
+        sourceUrl: String = "",
     ): SourcePlugin = SourcePlugin(
         id = UUID.randomUUID().toString(),
         name = meta.name,
@@ -182,6 +183,7 @@ object SourceRegistryStore {
         author = meta.author,
         description = meta.description,
         homepage = meta.homepage,
+        sourceUrl = sourceUrl,
         targetPlatform = targetPlatform,
         declaredSources = emptyList(),
         enable = true,
@@ -199,6 +201,7 @@ object SourceRegistryStore {
         addProperty("author", p.author)
         addProperty("desc", p.description)
         addProperty("home", p.homepage)
+        if (p.sourceUrl.isNotBlank()) addProperty("sourceUrl", p.sourceUrl)
         addProperty("plat", p.targetPlatform)
         addProperty("enable", p.enable)
         addProperty("importedAt", p.importedAt)
@@ -217,6 +220,7 @@ object SourceRegistryStore {
             author = o.str("author"),
             description = o.str("desc"),
             homepage = o.str("home"),
+            sourceUrl = o.str("sourceUrl"),
             targetPlatform = SourcePlatform.of(o.str("plat"))?.code ?: "",
             declaredSources = o.strList("sources"),
             enable = if (o.has("enable")) o.bool("enable") else true,

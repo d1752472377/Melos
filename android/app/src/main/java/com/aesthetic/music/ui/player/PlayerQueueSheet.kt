@@ -83,7 +83,9 @@ fun PlayerQueueSheet(
     val accent = AppColors.queueAccent
     val rowActiveBg = if (dark) Color.White.copy(alpha = 0.06f) else AppColors.queueActiveLight
 
-    val listState = rememberLazyListState()
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = (currentIndex - 1).coerceAtLeast(0),
+    )
 
     AppBottomSheet(
         onDismissRequest = onDismiss,

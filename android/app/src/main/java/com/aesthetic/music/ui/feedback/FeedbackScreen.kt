@@ -174,16 +174,10 @@ fun FeedbackScreen(
                         .padding(bottom = BottomContentSpacer),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.lg),
                 ) {
-                    Text(
-                        text = "描述你遇到的问题，我们一起让体验更好。",
-                        color = textMedium(),
-                        fontSize = 13.sp,
-                    )
-
                     FeedbackCard(
                         icon = Icons.AutoMirrored.Filled.List,
                         title = "问题类型",
-                        hint = "选择最接近的一项",
+                        hint = null,
                     ) {
                         TypeChips(selected = type, onSelect = { type = it })
                     }
@@ -276,7 +270,7 @@ fun FeedbackScreen(
                     FeedbackCard(
                         icon = Icons.Filled.BugReport,
                         title = "附上诊断日志",
-                        hint = null,
+                        hint = "含设备与版本信息",
                         trailing = {
                             Switch(
                                 checked = withLogs,
@@ -287,20 +281,12 @@ fun FeedbackScreen(
                                 ),
                             )
                         },
-                    ) {
-                        Text(
-                            text = "提交时会带上本机版本与设备信息，便于定位问题；" +
-                                "日志仅用于排查，不含账号密码。",
-                            color = textLow(),
-                            fontSize = 11.sp,
-                            lineHeight = 16.sp,
-                        )
-                    }
+                    ) {}
 
                     FeedbackCard(
                         icon = Icons.Filled.Lock,
                         title = "图形验证码",
-                        hint = "有效期 5 分钟，点击图片可更换",
+                        hint = "点击图片刷新",
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
