@@ -92,6 +92,7 @@ import com.aesthetic.music.ui.theme.PrimaryBrown
 import com.aesthetic.music.ui.theme.Rose
 import com.aesthetic.music.ui.theme.Stone100
 import com.aesthetic.music.ui.theme.Stone200
+import com.aesthetic.music.ui.theme.Surface
 import com.aesthetic.music.ui.theme.TextMuted
 import com.aesthetic.music.ui.theme.TextPrimary
 import com.aesthetic.music.ui.theme.TextSoft
@@ -233,314 +234,287 @@ fun PlaylistDetailScreen(
         }
     }
 
+    val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(baseDarkBg)
+            .background(Surface)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(350.dp)
-        ) {
-            val coverUrl = playlist.coverUrl ?: songs.firstOrNull()?.artwork
-            if (!coverUrl.isNullOrBlank()) {
-                PlaylistCoverImage(
-                    model = coverUrl,
-                    modifier = Modifier.fillMaxSize(),
-                    corner = 0.dp
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(baseDarkBg)
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to Color.Black.copy(alpha = 0.45f),
-                            0.35f to Color.Transparent,
-                            0.65f to baseDarkBg.copy(alpha = 0.60f),
-                            1.0f to baseDarkBg
-                        )
-                    )
-            )
-        }
-
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 bottom = BottomContentSpacer
             )
         ) {
+            // 沉浸式全幅封面头图（参考图样式：无悬浮小方框，底部平滑渐变压暗 + 毛玻璃操作栏）
             item(key = "playlist_header_info") {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = statusBarPadding + 52.dp, start = AppSpacing.page, end = AppSpacing.page, bottom = AppSpacing.xxl)
+                        .height(340.dp)
+                        .background(baseDarkBg),
                 ) {
-                    Spacer(Modifier.height(56.dp))
+                    val coverUrl = playlist.coverUrl ?: songs.firstOrNull()?.artwork
+                    if (!coverUrl.isNullOrBlank()) {
+                        PlaylistCoverImage(
+                            model = coverUrl,
+                            modifier = Modifier.fillMaxSize(),
+                            corner = 0.dp,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0.0f to Color.Black.copy(alpha = 0.40f),
+                                    0.38f to Color.Black.copy(alpha = 0.14f),
+                                    0.72f to baseDarkBg.copy(alpha = 0.80f),
+                                    1.0f to baseDarkBg.copy(alpha = 0.96f),
+                                )
+                            )
+                    )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .padding(start = 20.dp, end = 20.dp, bottom = 36.dp),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(110.dp)
-                                .shadow(
-                                    elevation = 10.dp,
-                                    shape = RoundedCornerShape(18.dp),
-                                    ambientColor = Color.Black.copy(0.45f),
-                                    spotColor = Color.Black.copy(0.6f)
-                                )
-                                .clip(RoundedCornerShape(18.dp))
-                                .border(
-                                    width = 1.dp,
-                                    brush = Brush.verticalGradient(
-                                        listOf(
-                                            Color.White.copy(0.45f),
-                                            Color.White.copy(0.12f)
-                                        )
-                                    ),
-                                    shape = RoundedCornerShape(18.dp)
-                                )
-                        ) {
-                            val heroCover = playlist.coverUrl ?: songs.firstOrNull()?.artwork
-                            if (!heroCover.isNullOrBlank()) {
-                                PlaylistCoverImage(
-                                    model = heroCover,
-                                    modifier = Modifier.fillMaxSize(),
-                                    corner = 18.dp
-                                )
-                            } else {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(Color.White.copy(alpha = 0.15f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                                        contentDescription = null,
-                                        tint = Color.White.copy(0.7f),
-                                        modifier = Modifier.size(40.dp)
-                                    )
-                                }
+                        Text(
+                            text = playlist.name.ifBlank { "精选歌单" },
+                            style = TextStyle(
+                                fontFamily = MiSans,
+                                fontSize = 25.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White,
+                                lineHeight = 31.sp,
+                            ),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        val metaLine = buildString {
+                            val plat = when (playlist.platform?.lowercase()) {
+                                "netease", "wy" -> "网易云"
+                                "qq", "tx" -> "QQ音乐"
+                                "kugou", "kg" -> "酷狗"
+                                "kuwo", "kw" -> "酷我"
+                                "migu", "mg" -> "咪咕"
+                                else -> playlist.platform.orEmpty()
+                            }
+                            if (plat.isNotBlank()) append("• $plat  ")
+                            append("${playlist.trackCount ?: songs.size} 首")
+                            if (playlist.playCount != null && playlist.playCount > 0) {
+                                append(" · ${formatPlayCountText(playlist.playCount)} 播放")
                             }
                         }
+                        Text(
+                            text = metaLine,
+                            style = TextStyle(
+                                fontFamily = MiSans,
+                                fontSize = 12.5.sp,
+                                color = Color.White.copy(alpha = 0.78f),
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
 
-                        Spacer(Modifier.width(AppSpacing.xxl))
+                        Spacer(Modifier.height(18.dp))
 
-                        Column(
-                            modifier = Modifier.weight(1f)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Text(
-                                text = playlist.name.ifBlank { "精选歌单" },
-                                style = TextStyle(fontFamily = MiSans, 
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold,
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(44.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.22f))
+                                    .border(0.8.dp, Color.White.copy(alpha = 0.35f), CircleShape)
+                                    .clickable {
+                                        if (displaySongs.isNotEmpty()) onPlayAll(displaySongs)
+                                    },
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.PlayArrow,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "播放全部",
                                     color = Color.White,
-                                    letterSpacing = 0.2.sp,
-                                    lineHeight = 26.sp
-                                ),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-
-                            Spacer(Modifier.height(AppSpacing.sm))
-
-                            if (!playlist.platform.isNullOrBlank()) {
-                                Row(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(Color.White.copy(alpha = 0.16f))
-                                        .padding(horizontal = AppSpacing.sm, vertical = 3.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = playlist.platform.orEmpty().uppercase(),
-                                        style = TextStyle(fontFamily = MiSans, 
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.White.copy(0.9f)
-                                        )
-                                    )
-                                }
-                                Spacer(Modifier.height(AppSpacing.xs))
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
                             }
 
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color.White.copy(alpha = 0.16f))
+                                    .border(0.8.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        if (displaySongs.isNotEmpty()) onPlayAll(displaySongs.shuffled())
+                                    },
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Text(
-                                    text = "${playlist.trackCount ?: songs.size} 首歌曲",
-                                    style = TextStyle(fontFamily = MiSans, 
-                                        fontSize = 12.5.sp,
-                                        color = Color.White.copy(alpha = 0.8f),
-                                        fontWeight = FontWeight.Medium
-                                    )
+                                Icon(
+                                    imageVector = Icons.Filled.Shuffle,
+                                    contentDescription = "随机播放",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(19.dp),
                                 )
-                                if (playlist.playCount != null && playlist.playCount > 0) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(3.dp)
-                                            .clip(CircleShape)
-                                            .background(Color.White.copy(alpha = 0.5f))
-                                    )
-                                    Text(
-                                        text = "${formatPlayCountText(playlist.playCount)} 次收听",
-                                        style = TextStyle(fontFamily = MiSans, 
-                                            fontSize = 12.5.sp,
-                                            color = Color.White.copy(alpha = 0.8f),
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    )
-                                }
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color.White.copy(alpha = 0.16f))
+                                    .border(0.8.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(14.dp))
+                                    .clickable(onClick = onToggleFavoritePlaylist),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                                    contentDescription = "收藏",
+                                    tint = if (isFavorite) Rose else Color.White,
+                                    modifier = Modifier.size(19.dp),
+                                )
                             }
                         }
                     }
 
-                    Spacer(Modifier.height(AppSpacing.page))
+                    // 底部圆角过渡帽，衔接下方干净的曲目列表
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(22.dp)
+                            .clip(sheetShape)
+                            .background(Surface),
+                    )
+                }
+            }
 
+            // 曲目列表工具栏（排序 + 搜索）
+            item(key = "playlist_songs_toolbar") {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Surface)
+                        .padding(horizontal = 20.dp),
+                ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp, bottom = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
                     ) {
-                        LiquidGlassButton(
-                            onClick = {
-                                if (displaySongs.isNotEmpty()) {
-                                    onPlayAll(displaySongs)
-                                }
-                            },
-                            modifier = Modifier.weight(1.3f).height(44.dp),
-                            style = LiquidGlassButtonStyle.Primary,
-                            content = {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.PlayArrow,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(Modifier.width(AppSpacing.xs))
-                                    Text(
-                                        text = "播放全部",
-                                        color = Color.White,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
+                        Text(
+                            text = "曲目",
+                            color = TextPrimary,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
                         )
-
-                        LiquidGhostButton(
-                            text = "随机",
-                            icon = Icons.Filled.Shuffle,
-                            onClick = {
-                                if (displaySongs.isNotEmpty()) {
-                                    onPlayAll(displaySongs.shuffled())
-                                }
-                            },
-                            height = 44.dp,
-                            modifier = Modifier.weight(0.9f)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "${displaySongs.size} 首",
+                            color = TextSoft,
+                            fontSize = 12.5.sp,
                         )
-
-                        LiquidGhostButton(
-                            text = "",
-                            icon = Icons.Filled.Search,
-                            onClick = {
-                                isSearchExpanded = !isSearchExpanded
-                                if (!isSearchExpanded) searchQuery = ""
-                            },
-                            height = 44.dp,
-                            modifier = Modifier.size(44.dp)
-                        )
-
-                        LiquidGhostButton(
-                            text = "",
-                            icon = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            tint = if (isFavorite) Rose else null,
-                            onClick = onToggleFavoritePlaylist,
-                            height = 44.dp,
-                            modifier = Modifier.size(44.dp)
-                        )
-
-                        LiquidGhostButton(
-                            text = "",
-                            icon = Icons.Filled.SwapVert,
-                            onClick = { showSortDialog = true },
-                            height = 44.dp,
-                            modifier = Modifier.size(44.dp)
-                        )
+                        Spacer(Modifier.weight(1f))
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .clickable { showSortDialog = true },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.SwapVert,
+                                contentDescription = "排序",
+                                tint = TextMuted,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(4.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .clickable {
+                                    isSearchExpanded = !isSearchExpanded
+                                    if (!isSearchExpanded) searchQuery = ""
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = "搜索",
+                                tint = TextMuted,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
 
                     AnimatedVisibility(
                         visible = isSearchExpanded,
                         enter = fadeIn() + expandVertically(),
-                        exit = fadeOut() + shrinkVertically()
+                        exit = fadeOut() + shrinkVertically(),
                     ) {
-                        Column(modifier = Modifier.padding(top = AppSpacing.lg)) {
+                        Column(modifier = Modifier.padding(bottom = 12.dp)) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Color.White.copy(alpha = 0.14f))
+                                    .background(Stone100)
                                     .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.sm),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Search,
                                     contentDescription = null,
-                                    tint = Color.White.copy(alpha = 0.6f),
-                                    modifier = Modifier.size(16.dp)
+                                    tint = TextMuted,
+                                    modifier = Modifier.size(16.dp),
                                 )
                                 Spacer(Modifier.width(AppSpacing.sm))
                                 BasicTextField(
                                     value = searchQuery,
                                     onValueChange = { searchQuery = it },
                                     singleLine = true,
-                                    textStyle = TextStyle(fontFamily = MiSans, fontSize = 13.sp, color = Color.White),
-                                    cursorBrush = SolidColor(Color.White),
+                                    textStyle = TextStyle(fontFamily = MiSans, fontSize = 13.sp, color = TextPrimary),
+                                    cursorBrush = SolidColor(PrimaryBrown),
                                     modifier = Modifier.weight(1f),
                                     decorationBox = { inner ->
                                         if (searchQuery.isEmpty()) {
                                             Text(
                                                 text = "搜索歌单内歌曲、歌手…",
-                                                style = TextStyle(fontFamily = MiSans, fontSize = 13.sp, color = Color.White.copy(alpha = 0.45f))
+                                                style = TextStyle(fontFamily = MiSans, fontSize = 13.sp, color = TextSoft),
                                             )
                                         }
                                         inner()
-                                    }
+                                    },
                                 )
                                 if (searchQuery.isNotEmpty()) {
                                     Icon(
                                         imageVector = Icons.Filled.Close,
                                         contentDescription = "清空",
-                                        tint = Color.White.copy(alpha = 0.7f),
+                                        tint = TextMuted,
                                         modifier = Modifier
                                             .size(16.dp)
-                                            .clickable { searchQuery = "" }
+                                            .clickable { searchQuery = "" },
                                     )
                                 }
-                            }
-
-                            if (searchQuery.isNotBlank()) {
-                                Text(
-                                    text = "共找到 ${displaySongs.size} 首匹配歌曲",
-                                    style = TextStyle(fontFamily = MiSans, fontSize = 11.sp, color = Color.White.copy(alpha = 0.6f)),
-                                    modifier = Modifier.padding(top = AppSpacing.xs, start = AppSpacing.xxs)
-                                )
                             }
                         }
                     }
@@ -552,12 +526,12 @@ fun PlaylistDetailScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(240.dp),
-                        contentAlignment = Alignment.Center
+                            .height(220.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = "正在加载歌曲列表…",
-                            style = TextStyle(fontFamily = MiSans, fontSize = 14.sp, color = Color.White.copy(alpha = 0.7f))
+                            style = TextStyle(fontFamily = MiSans, fontSize = 14.sp, color = TextMuted),
                         )
                     }
                 }
@@ -567,7 +541,7 @@ fun PlaylistDetailScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 40.dp),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         ErrorBox(message = error, onRetry = onRetry)
                     }
@@ -578,26 +552,56 @@ fun PlaylistDetailScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 60.dp),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = if (searchQuery.isNotBlank()) "未搜索到相关歌曲" else "歌单内暂无歌曲",
-                            style = TextStyle(fontFamily = MiSans, fontSize = 14.sp, color = Color.White.copy(alpha = 0.6f))
+                            text = if (searchQuery.isNotBlank()) "未搜索到相关歌曲" else "暂无歌曲",
+                            style = TextStyle(fontFamily = MiSans, fontSize = 14.sp, color = TextMuted),
                         )
                     }
                 }
             } else {
                 itemsIndexed(
                     items = displaySongs,
-                    key = { i, s -> "$i:${s.platform}:${s.id}" }
-                ) { _, song ->
+                    key = { i, s -> "$i:${s.platform}:${s.id}" },
+                ) { index, song ->
                     val isCurrent = song.id == currentSong?.id && song.platform == currentSong?.platform
-                    PlaylistSongRow(
-                        song = song,
-                        isCurrent = isCurrent,
-                        onClick = { onPlaySong(song, displaySongs) },
-                        onMoreClick = { onMoreSong(song) }
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Surface)
+                            .padding(horizontal = 8.dp),
+                    ) {
+                        com.aesthetic.music.ui.components.SongRow(
+                            song = song,
+                            isPlaying = isCurrent,
+                            showPlatformTag = true,
+                            onPlay = { onPlaySong(song, displaySongs) },
+                            actions = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .clickable { onMoreSong(song) },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.MoreHoriz,
+                                        contentDescription = "更多操作",
+                                        tint = TextMuted,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            },
+                        )
+                        if (index != displaySongs.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 70.dp, end = 16.dp),
+                                thickness = 0.5.dp,
+                                color = Stone200.copy(alpha = 0.55f),
+                            )
+                        }
+                    }
                 }
             }
         }

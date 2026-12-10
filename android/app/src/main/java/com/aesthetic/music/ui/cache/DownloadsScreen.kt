@@ -252,111 +252,95 @@ private fun DownloadsSummaryCard(
     onSearch: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .iosGlassCard(shape = RoundedCornerShape(22.dp), elevation = 6.dp)
-            .padding(AppSpacing.xxxl)
-    ) {
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .background(AccentMint.copy(alpha = 0.15f))
-                .padding(horizontal = AppSpacing.sm, vertical = 3.dp)
-        ) {
-            Text(
-                text = "离线音乐",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = AccentMint
+            .height(192.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(Color(0xFF141E30), Color(0xFF243B55))
+                )
             )
-        }
-
-        Spacer(Modifier.height(AppSpacing.md))
-
-        Text(
-            text = "已下载",
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
-            ),
-            color = TextPrimary
-        )
-
-        Spacer(Modifier.height(AppSpacing.xxs))
-
-        Text(
-            text = "共 $songCount 首 · 占用 $totalSizeText",
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-            color = TextSoft
-        )
-
-        Spacer(Modifier.height(AppSpacing.xxxl))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            .padding(18.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(38.dp)
-                    .clip(RoundedCornerShape(19.dp))
-                    .background(PrimaryBrown)
-                    .clickable(onClick = onPlayAll),
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "本地下载",
+                        color = Color.White,
+                        fontSize = 25.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = "• DOWNLOADS •  $songCount 首 · $totalSizeText",
+                        color = Color.White.copy(alpha = 0.72f),
+                        fontSize = 11.sp,
+                        letterSpacing = 0.6.sp,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.16f))
+                        .border(0.6.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                        .clickable(onClick = onSearch),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Filled.Search,
+                        contentDescription = "搜索",
+                        tint = Color.White,
+                        modifier = Modifier.size(17.dp),
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
             ) {
-                Icon(
-                    Icons.Filled.PlayArrow,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(AppSpacing.xs))
-                Text(
-                    "播放全部",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontSize = 13.5.sp, fontWeight = FontWeight.Bold
-                    ),
-                    color = Color.White
-                )
-            }
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(42.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.18f))
+                        .border(0.8.dp, Color.White.copy(alpha = 0.34f), CircleShape)
+                        .clickable(onClick = onPlayAll),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("播放全部", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
 
-            Spacer(Modifier.width(AppSpacing.lg))
-
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .iosGlassCard(shape = CircleShape, elevation = 2.dp)
-                    .clickable(onClick = onShuffle),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Filled.Shuffle,
-                    contentDescription = "随机播放",
-                    tint = TextPrimary,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-
-            Spacer(Modifier.width(AppSpacing.md))
-
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .iosGlassCard(shape = CircleShape, elevation = 2.dp)
-                    .clickable(onClick = onSearch),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Filled.Search,
-                    contentDescription = "搜索",
-                    tint = TextPrimary,
-                    modifier = Modifier.size(18.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(42.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .border(0.8.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                        .clickable(onClick = onShuffle),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Icon(Icons.Filled.Shuffle, contentDescription = null, tint = Color.White, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("随机播放", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }

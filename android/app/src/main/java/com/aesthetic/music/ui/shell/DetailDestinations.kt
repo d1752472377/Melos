@@ -115,6 +115,7 @@ fun AlbumDetailDestination(
 @Composable
 fun ArtistDetailDestination(
     artist: ArtistController,
+    playlistDetail: PlaylistDetailController,
     library: LibraryController,
     nav: ShellNav,
     actions: ShellActions,
@@ -134,24 +135,46 @@ fun ArtistDetailDestination(
     val info = artistDetail?.info
     val artistSongs = artistDetail?.songs.orEmpty()
     val allSongs by artist.allSongs.collectAsState()
+    val isLoadingAllSongs by artist.isLoadingAllSongs.collectAsState()
+    val mergedSongs = if (allSongs.size >= artistSongs.size && allSongs.isNotEmpty()) allSongs else artistSongs
+    val platformLabel = when (ref.platform.lowercase()) {
+        "netease", "wy" -> "网易云"
+        "qq", "tx" -> "QQ音乐"
+        "kugou", "kg" -> "酷狗"
+        "kuwo", "kw" -> "酷我"
+        "migu", "mg" -> "咪咕"
+        else -> ref.platform
+    }
 
     ArtistScreen(
         name = info?.name?.takeIf { it.isNotBlank() } ?: ref.name,
         alias = info?.alias ?: ref.alias,
         avatar = info?.avatar ?: ref.avatar,
-        songs = artistSongs,
+        songs = mergedSongs,
         isLoading = isLoadingArtist,
+        isLoadingMore = isLoadingAllSongs,
+        platformLabel = platformLabel,
         errorMessage = artistError,
         onRetry = { artist.open(ref) },
-        currentSong = currentSong,
-        onPlaySong = { actions.playSong(it, if (allSongs.isNotEmpty()) allSongs else artistSongs) },
-        onPlayAll = { actions.playAll(if (allSongs.isNotEmpty()) allSongs else artistSongs) },
-        onShuffle = {
-            val list = if (allSongs.isNotEmpty()) allSongs else artistSongs
-            if (list.isNotEmpty()) actions.playAll(list.shuffled())
+        onBack = {
+            artist.close()
+            nav.popBack()
         },
+        currentSong = currentSong,
+        onPlaySong = { actions.playSong(it, mergedSongs) },
+        onPlayAll = { if (mergedSongs.isNotEmpty()) actions.playAll(mergedSongs) },
+        onShuffle = { if (mergedSongs.isNotEmpty()) actions.playAll(mergedSongs.shuffled()) },
         onMoreSong = songActions::showActions,
-        onOpenAllSongs = { nav.navigate(ScreenRoute.ArtistAllSongs.route) },
+        onAlbumClick = { albumName ->
+            val artistName = info?.name?.takeIf { it.isNotBlank() } ?: ref.name
+            playlistDetail.openAlbumByName(
+                platform = ref.platform,
+                albumName = albumName,
+                artistName = artistName,
+                onResolved = { nav.navigateSingleTop(ScreenRoute.AlbumDetail.route) },
+                onMissing = { actions.toast("未找到专辑「$albumName」") },
+            )
+        },
     )
 
     SongActionsHost(

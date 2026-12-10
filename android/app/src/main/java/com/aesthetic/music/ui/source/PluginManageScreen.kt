@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FilterAlt
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Link
@@ -89,6 +90,7 @@ import com.aesthetic.music.ui.components.AppDropdownDivider
 import com.aesthetic.music.ui.components.AppDropdownItem
 import com.aesthetic.music.ui.components.AppDropdownMenu
 import com.aesthetic.music.ui.components.AppSolidButton
+import com.aesthetic.music.ui.home.HomeAmbientGlowBackground
 import com.aesthetic.music.ui.home.iosGlassCard
 import com.aesthetic.music.ui.theme.AccentAmber
 import com.aesthetic.music.ui.theme.AccentCyan
@@ -186,127 +188,108 @@ fun PluginManageScreen(
     val enabledCount = plugins.count { it.enable }
     val running = engineReady && loadedPluginId != null
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .statusBarsPadding(),
-    ) {
-        Box(
+    Box(modifier = Modifier.fillMaxSize()) {
+        HomeAmbientGlowBackground()
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppSpacing.xxl, vertical = AppSpacing.md),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .statusBarsPadding(),
         ) {
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "返回",
-                tint = TextPrimary,
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .size(24.dp)
-                    .clickable(onClick = onBack),
-            )
-            Text(
-                text = "插件管理",
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold),
-                color = TextPrimary,
-                modifier = Modifier.align(Alignment.Center),
-            )
-            Box(Modifier.align(Alignment.CenterEnd)) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { topMenuExpanded = true }
-                        .padding(horizontal = AppSpacing.xs, vertical = AppSpacing.xxs),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("音源", style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp), color = TextSoft)
-                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = TextSoft, modifier = Modifier.size(16.dp))
-                }
-                AppDropdownMenu(
-                    expanded = topMenuExpanded,
-                    onDismissRequest = { topMenuExpanded = false },
-                ) {
-                    AppDropdownItem(
-                        text = if (checkingUpdates) "检查更新中…" else "检查更新",
-                        onClick = {
-                            topMenuExpanded = false
-                            actions.checkAllUpdates()
-                        },
-                    )
-                    AppDropdownItem(
-                        text = "全部检测",
-                        onClick = {
-                            topMenuExpanded = false
-                            actions.detectAll()
-                        },
-                    )
-                    AppDropdownItem(
-                        text = "刷新列表",
-                        onClick = {
-                            topMenuExpanded = false
-                            actions.refresh()
-                        },
-                    )
-                    AppDropdownDivider()
-                    AppDropdownItem(
-                        text = "停止使用脚本",
-                        danger = true,
-                        onClick = {
-                            topMenuExpanded = false
-                            showUnloadConfirm = true
-                        },
-                    )
-                }
-            }
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppSpacing.page, vertical = AppSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = "音源插件",
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold),
-                    color = TextPrimary,
-                )
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    text = "${plugins.size} 个已安装 · $enabledCount 个已启用",
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                    color = TextSoft,
-                )
-            }
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(PrimaryBrown)
-                    .clickable { showAddSheet = true }
-                    .padding(horizontal = AppSpacing.xl, vertical = 9.dp),
+                    .fillMaxWidth()
+                    .padding(horizontal = AppSpacing.page, vertical = AppSpacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(AppSpacing.xxs))
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .iosGlassCard(shape = CircleShape, elevation = 0.dp)
+                        .clickable(onClick = onBack),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "返回",
+                        tint = TextPrimary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
                 Text(
-                    text = "添加插件",
-                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-                    color = Color.White,
+                    text = "插件管理",
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 21.sp, fontWeight = FontWeight.Bold),
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f),
                 )
+                Box {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .iosGlassCard(shape = CircleShape, elevation = 0.dp)
+                            .clickable { topMenuExpanded = true },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = "更多", tint = TextPrimary, modifier = Modifier.size(19.dp))
+                    }
+                    AppDropdownMenu(
+                        expanded = topMenuExpanded,
+                        onDismissRequest = { topMenuExpanded = false },
+                    ) {
+                        AppDropdownItem(
+                            text = if (checkingUpdates) "检查更新中…" else "检查更新",
+                            onClick = {
+                                topMenuExpanded = false
+                                actions.checkAllUpdates()
+                            },
+                        )
+                        AppDropdownItem(
+                            text = "全部检测",
+                            onClick = {
+                                topMenuExpanded = false
+                                actions.detectAll()
+                            },
+                        )
+                        AppDropdownItem(
+                            text = "刷新列表",
+                            onClick = {
+                                topMenuExpanded = false
+                                actions.refresh()
+                            },
+                        )
+                        AppDropdownDivider()
+                        AppDropdownItem(
+                            text = "停止使用脚本",
+                            danger = true,
+                            onClick = {
+                                topMenuExpanded = false
+                                showUnloadConfirm = true
+                            },
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .iosGlassCard(shape = CircleShape, elevation = 0.dp)
+                        .clickable { showAddSheet = true },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = "添加插件", tint = TextPrimary, modifier = Modifier.size(20.dp))
+                }
             }
-        }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppSpacing.page, vertical = AppSpacing.xs)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Surface)
-                .border(1.dp, CardBorder, RoundedCornerShape(14.dp)),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+            Spacer(Modifier.height(6.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AppSpacing.page, vertical = AppSpacing.xs)
+                    .iosGlassCard(shape = RoundedCornerShape(16.dp), elevation = 0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
             Row(
                 modifier = Modifier
                     .weight(1f)
@@ -456,7 +439,8 @@ fun PluginManageScreen(
             }
         }
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(100.dp))
+        }
     }
 
     if (showAddSheet) {
@@ -936,18 +920,18 @@ private fun PluginCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .iosGlassCard(shape = RoundedCornerShape(20.dp), elevation = 4.dp)
+            .iosGlassCard(shape = RoundedCornerShape(20.dp), elevation = 0.dp)
             .padding(AppSpacing.xxl),
     ) {
-        Row(verticalAlignment = Alignment.Top) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(PrimaryBrown.copy(alpha = 0.1f)),
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(PrimaryBrown.copy(alpha = 0.10f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.Extension, contentDescription = null, tint = PrimaryBrown, modifier = Modifier.size(23.dp))
+                Icon(Icons.Filled.Headphones, contentDescription = null, tint = PrimaryBrown, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(AppSpacing.lg))
             Column(Modifier.weight(1f)) {
@@ -974,15 +958,16 @@ private fun PluginCard(
                     }
                 }
                 Spacer(Modifier.height(2.dp))
+                val cleanVer = plugin.version.trim().removePrefix("v").removePrefix("V")
                 Text(
                     text = buildString {
-                        append("v${plugin.version}")
+                        append("v$cleanVer")
                         if (plugin.author.isNotBlank()) {
                             append(" · ")
                             append(plugin.author)
                         }
                     },
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
                     color = TextSoft,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1035,6 +1020,13 @@ private fun PluginCard(
                     )
                 }
             }
+            Spacer(Modifier.width(4.dp))
+            Switch(
+                checked = plugin.enable,
+                onCheckedChange = onToggleEnable,
+                colors = sourceSwitchColors(),
+                modifier = Modifier.height(28.dp),
+            )
         }
 
         Spacer(Modifier.height(AppSpacing.lg))
@@ -1047,44 +1039,42 @@ private fun PluginCard(
             }
         }
 
-        Spacer(Modifier.height(AppSpacing.md))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(5.dp)
-                    .clip(CircleShape)
-                    .background(if (tested.isEmpty()) TextMuted else if (okCount > 0) AccentMint else AccentRose),
-            )
-            Spacer(Modifier.width(5.dp))
-            Text(summary, fontSize = 11.sp, color = TextSoft)
-        }
-
         Spacer(Modifier.height(AppSpacing.lg))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("已启用", fontSize = 12.sp, color = TextSoft)
-            Spacer(Modifier.width(7.dp))
-            Switch(
-                checked = plugin.enable,
-                onCheckedChange = onToggleEnable,
-                colors = sourceSwitchColors(),
-                modifier = Modifier.height(28.dp),
-            )
-            Spacer(Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(if (!plugin.enable) TextMuted else AccentMint),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = if (plugin.enable) "已启用" else "已停用",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = TextPrimary,
+                    )
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(summary, fontSize = 11.sp, color = TextSoft)
+            }
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(AccentCyan.copy(alpha = 0.10f))
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(PrimaryBrown.copy(alpha = 0.10f))
                     .clickable(enabled = !detecting, onClick = onDetect)
-                    .padding(horizontal = AppSpacing.xxl, vertical = AppSpacing.sm),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.Tune, contentDescription = null, tint = AccentCyan, modifier = Modifier.size(13.dp))
+                Icon(Icons.Filled.Tune, contentDescription = null, tint = PrimaryBrown, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(5.dp))
                 Text(
                     text = "检测",
-                    fontSize = 12.sp,
+                    fontSize = 12.5.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = AccentCyan,
+                    color = PrimaryBrown,
                 )
             }
         }

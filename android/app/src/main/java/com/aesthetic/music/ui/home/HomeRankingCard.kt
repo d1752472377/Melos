@@ -122,9 +122,7 @@ fun HomeRankingCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = AppSpacing.xxl)
-            .glassCard(RoundedCornerShape(20.dp))
-            .padding(AppSpacing.xl),
+            .padding(horizontal = AppSpacing.xxl),
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.Start,
     ) {

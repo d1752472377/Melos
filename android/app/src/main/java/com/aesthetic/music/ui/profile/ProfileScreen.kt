@@ -253,76 +253,71 @@ fun ProfileScreen(
 
             item(key = "service_cards") {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.page),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.lg),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = AppSpacing.page)
+                        .iosGlassCard(shape = RoundedCornerShape(18.dp), elevation = 0.dp)
+                        .padding(vertical = 15.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ProfileHalfCard(
+                    ProfileQuickPillItem(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Filled.GraphicEq,
-                        badgeStart = Color(0xFF0EA5E9),
-                        badgeEnd = Color(0xFF2563EB),
-                        title = "统计",
-                        subtitle = "听歌数据",
+                        iconTint = Color(0xFF10B981),
+                        title = "听歌统计",
                         onClick = onOpenListeningStats,
                     )
-                    ProfileHalfCard(
+                    StatDivider()
+                    ProfileQuickPillItem(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Filled.CloudSync,
-                        badgeStart = Color(0xFF8B5CF6),
-                        badgeEnd = Color(0xFF4F46E5),
-                        title = "云端",
-                        subtitle = "同步与备份",
+                        iconTint = Color(0xFF2563EB),
+                        title = "云端管理",
                         onClick = onOpenCloudManage,
                     )
                 }
             }
 
             item(key = "feature_menu_card") {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = AppSpacing.page)
-                        .iosGlassCard(shape = RoundedCornerShape(20.dp), elevation = 4.dp)
-                        .padding(vertical = AppSpacing.xxs),
+                        .iosGlassCard(shape = RoundedCornerShape(18.dp), elevation = 0.dp)
+                        .padding(vertical = 4.dp),
                 ) {
-                    Column {
-                        ProfileMenuItem(
-                            icon = Icons.Filled.Settings,
-                            badgeStart = Color(0xFF475569),
-                            badgeEnd = Color(0xFF1E293B),
-                            title = "设置",
-                            subtitle = "偏好与外观",
-                            onClick = onOpenSettings,
-                        )
-                        ProfileRowDivider()
-                        ProfileMenuItem(
-                            icon = Icons.Filled.Extension,
-                            badgeStart = Color(0xFF10B981),
-                            badgeEnd = Color(0xFF059669),
-                            title = "插件管理",
-                            subtitle = sourceSummary,
-                            onClick = onOpenPluginManage,
-                        )
-                        ProfileRowDivider()
-                        ProfileMenuItem(
-                            icon = Icons.Filled.Feedback,
-                            badgeStart = Color(0xFF38BDF8),
-                            badgeEnd = Color(0xFF2563EB),
-                            title = "提交反馈",
-                            subtitle = "",
-                            onClick = onOpenFeedback,
-                        )
-                        ProfileRowDivider()
-                        ProfileMenuItem(
-                            icon = Icons.Filled.SystemUpdate,
-                            badgeStart = Color(0xFFF43F5E),
-                            badgeEnd = Color(0xFFE11D48),
-                            title = "检查更新",
-                            subtitle = if (isCheckingUpdate) "检查中…" else "v${BuildConfig.VERSION_NAME}",
-                            isLoading = isCheckingUpdate,
-                            onClick = onCheckUpdate,
-                        )
-                    }
+                    ProfileMenuItem(
+                        icon = Icons.Filled.Settings,
+                        iconTint = Color(0xFFF97316),
+                        title = "软件设置",
+                        subtitle = "",
+                        onClick = onOpenSettings,
+                    )
+                    ProfileRowDivider()
+                    ProfileMenuItem(
+                        icon = Icons.Filled.Extension,
+                        iconTint = Color(0xFF10B981),
+                        title = "插件管理",
+                        subtitle = sourceSummary,
+                        onClick = onOpenPluginManage,
+                    )
+                    ProfileRowDivider()
+                    ProfileMenuItem(
+                        icon = Icons.Filled.Feedback,
+                        iconTint = Color(0xFF2563EB),
+                        title = "提交反馈",
+                        subtitle = "",
+                        onClick = onOpenFeedback,
+                    )
+                    ProfileRowDivider()
+                    ProfileMenuItem(
+                        icon = Icons.Filled.SystemUpdate,
+                        iconTint = Color(0xFFE11D48),
+                        title = "检查更新",
+                        subtitle = if (isCheckingUpdate) "检查中…" else "v${BuildConfig.VERSION_NAME}",
+                        isLoading = isCheckingUpdate,
+                        onClick = onCheckUpdate,
+                    )
                 }
             }
 
@@ -541,15 +536,14 @@ private fun ProfileHeader(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(9999.dp))
-                        .background(Surface)
-                        .border(1.dp, CardBorder, RoundedCornerShape(9999.dp))
+                        .background(TextPrimary.copy(alpha = 0.06f))
                         .clickable(onClick = onEditProfileClick)
-                        .padding(horizontal = AppSpacing.xl, vertical = AppSpacing.sm),
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Filled.Edit, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(14.dp))
-                    Spacer(Modifier.width(AppSpacing.xs))
-                    Text("编辑资料", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("编辑资料", color = TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.width(3.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null, tint = TextSoft, modifier = Modifier.size(10.dp))
                 }
             }
 
@@ -597,85 +591,107 @@ private fun MusicStatsCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .iosGlassCard(shape = RoundedCornerShape(20.dp), elevation = 4.dp)
-            .padding(vertical = AppSpacing.lg),
+            .iosGlassCard(shape = RoundedCornerShape(18.dp), elevation = 0.dp)
+            .padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CompactStatItem(Modifier.weight(1f), Icons.Filled.Favorite, AccentCoral, "收藏", favoritesCount, onOpenFavorites)
+        CompactStatItem(Modifier.weight(1f), "收藏", favoritesCount, onOpenFavorites)
         StatDivider()
-        CompactStatItem(Modifier.weight(1f), Icons.AutoMirrored.Filled.QueueMusic, PrimaryBrown, "歌单", playlistsCount, onOpenMyPlaylists)
+        CompactStatItem(Modifier.weight(1f), "歌单", playlistsCount, onOpenMyPlaylists)
         StatDivider()
-        CompactStatItem(Modifier.weight(1f), Icons.Filled.History, AccentViolet, "历史", historyCount, onOpenHistory)
+        CompactStatItem(Modifier.weight(1f), "历史", historyCount, onOpenHistory)
         StatDivider()
-        CompactStatItem(Modifier.weight(1f), Icons.Filled.DownloadDone, AccentMint, "下载", cacheCount, onOpenDownloads)
+        CompactStatItem(Modifier.weight(1f), "下载", cacheCount, onOpenDownloads)
     }
 }
 
 @Composable
 private fun StatDivider() {
-    Box(modifier = Modifier.width(1.dp).height(30.dp).background(Stone200.copy(alpha = 0.7f)))
+    Box(modifier = Modifier.width(1.dp).height(24.dp).background(Stone200.copy(alpha = 0.55f)))
 }
 
 @Composable
 private fun CompactStatItem(
     modifier: Modifier = Modifier,
-    icon: ImageVector,
-    iconTint: Color,
     label: String,
     count: Int,
     onClick: () -> Unit,
 ) {
     Column(
-        modifier = modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 4.dp),
+        modifier = modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(iconTint.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, null, tint = iconTint, modifier = Modifier.size(17.dp))
-        }
-        Spacer(Modifier.height(6.dp))
-        Text("$count", style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.ExtraBold), color = TextPrimary)
-        Spacer(Modifier.height(1.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium), color = TextMuted)
+        Text(
+            text = "$count",
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold),
+            color = TextPrimary,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp, fontWeight = FontWeight.Normal),
+            color = TextMuted,
+        )
+    }
+}
+
+@Composable
+private fun ProfileQuickPillItem(
+    icon: ImageVector,
+    iconTint: Color,
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = iconTint, modifier = Modifier.size(21.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = title,
+            color = TextPrimary,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+        )
     }
 }
 
 @Composable
 private fun ProfileMenuItem(
     icon: ImageVector,
-    badgeStart: Color,
-    badgeEnd: Color,
+    iconTint: Color,
     title: String,
     subtitle: String,
     isLoading: Boolean = false,
     onClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = AppSpacing.xxl, vertical = 13.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(Brush.linearGradient(listOf(badgeStart, badgeEnd))),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
-        }
-        Spacer(Modifier.width(AppSpacing.xl))
-        Text(title, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold), color = TextPrimary, modifier = Modifier.weight(1f))
+        Icon(icon, null, tint = iconTint, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(14.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Normal),
+            color = TextPrimary,
+            modifier = Modifier.weight(1f),
+        )
         if (isLoading) {
-            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = badgeEnd)
+            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = iconTint)
         } else if (subtitle.isNotBlank()) {
             Text(subtitle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = TextMuted)
         }
-        Spacer(Modifier.width(AppSpacing.xs))
+        Spacer(Modifier.width(6.dp))
         Icon(Icons.AutoMirrored.Filled.ArrowForwardIos, null, tint = TextSoft, modifier = Modifier.size(12.dp))
     }
 }

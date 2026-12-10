@@ -18,16 +18,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,28 +36,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.aesthetic.music.data.api.PlaylistItem
 import com.aesthetic.music.ui.components.BottomContentSpacer
 import com.aesthetic.music.ui.components.EmptyBox
 import com.aesthetic.music.ui.components.ErrorBox
 import com.aesthetic.music.ui.components.LoadingBox
-import com.aesthetic.music.ui.components.SongCover
 import com.aesthetic.music.ui.components.formatPlayCountText
+import com.aesthetic.music.ui.components.textHigh
 import com.aesthetic.music.ui.home.HomeAmbientGlowBackground
 import com.aesthetic.music.ui.home.iosGlassCard
-import com.aesthetic.music.ui.theme.Palette
+import com.aesthetic.music.ui.theme.AppSpacing
 import com.aesthetic.music.ui.theme.PrimaryBrown
-import com.aesthetic.music.ui.theme.Surface
-import com.aesthetic.music.ui.theme.SurfaceSoft
 import com.aesthetic.music.ui.theme.TextMuted
 import com.aesthetic.music.ui.theme.TextPrimary
-import com.aesthetic.music.ui.theme.TextSoft
-import com.aesthetic.music.ui.theme.AppSpacing
 
 @Composable
 fun PlaylistPage(
@@ -76,112 +76,118 @@ fun PlaylistPage(
 
     Box(Modifier.fillMaxSize()) {
         HomeAmbientGlowBackground()
-        Column(
-            modifier = Modifier.fillMaxSize()
-        ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = AppSpacing.page, end = AppSpacing.xxl, top = statusBarTop + AppSpacing.xl, bottom = AppSpacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (onBack != null) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "返回",
-                    tint = TextPrimary,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(onClick = onBack)
-                        .padding(AppSpacing.xxs)
-                        .size(24.dp)
-                )
-                Spacer(Modifier.width(AppSpacing.md))
-            }
-            Text(
-                text = "歌单广场",
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-                color = TextPrimary,
-            )
-            Spacer(Modifier.weight(1f))
-            Icon(
-                imageVector = Icons.Outlined.Refresh,
-                contentDescription = "刷新歌单",
-                tint = TextPrimary,
+        Column(modifier = Modifier.fillMaxSize()) {
+            // 顶部栏：与设置页统一的圆形磨砂返回/刷新按钮
+            Row(
                 modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable(onClick = onRetry)
-                    .padding(AppSpacing.xs)
-                    .size(22.dp)
-            )
-        }
-
-        LazyRow(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
-        ) {
-            items(sheetTags, key = { it }) { tag ->
-                val selected = tag == sheetCat
-                CategoryPill(
-                    label = tag,
-                    selected = selected,
-                    onClick = { onSelectCat(tag) },
-                )
-            }
-        }
-
-        Spacer(Modifier.height(AppSpacing.md))
-
-        Row(
-            modifier = Modifier.padding(horizontal = AppSpacing.page),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
-            OrderChip(label = "最热", selected = sheetOrder == "hot") {
-                onSelectOrder("hot")
-            }
-            OrderChip(label = "最新", selected = sheetOrder == "new") {
-                onSelectOrder("new")
-            }
-        }
-
-        Spacer(Modifier.height(AppSpacing.xs))
-
-        when {
-            isLoading && playlists.isEmpty() -> {
-                LoadingBox(message = "正在加载歌单…", modifier = Modifier.weight(1f).fillMaxWidth())
-            }
-            error != null && playlists.isEmpty() -> {
-                ErrorBox(message = error, onRetry = onRetry, modifier = Modifier.weight(1f).fillMaxWidth())
-            }
-            playlists.isEmpty() -> {
-                EmptyBox(message = "该分类下暂无歌单", modifier = Modifier.weight(1f).fillMaxWidth())
-            }
-            else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 18.dp,
-                        end = 18.dp,
-                        top = 8.dp,
-                        bottom = BottomContentSpacer,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.lg),
-                ) {
-                    items(playlists, key = { "${it.platform}:${it.id}" }) { playlist ->
-                        PlaylistGlassCard(
-                            playlist = playlist,
-                            onClick = { onOpenPlaylist(playlist) },
+                    .fillMaxWidth()
+                    .padding(start = AppSpacing.page, end = AppSpacing.page, top = statusBarTop + 12.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (onBack != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .iosGlassCard(shape = CircleShape, elevation = 0.dp)
+                            .clickable(onClick = onBack),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "返回",
+                            tint = TextPrimary,
+                            modifier = Modifier.size(20.dp),
                         )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                }
+                Text(
+                    text = "歌单广场",
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = TextPrimary,
+                )
+                Spacer(Modifier.weight(1f))
+                // 排序胶囊内联到右上角，节省纵向空间
+                Row(
+                    modifier = Modifier
+                        .iosGlassCard(shape = CircleShape, elevation = 0.dp)
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    OrderPill(label = "最热", selected = sheetOrder == "hot") { onSelectOrder("hot") }
+                    OrderPill(label = "最新", selected = sheetOrder == "new") { onSelectOrder("new") }
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .iosGlassCard(shape = CircleShape, elevation = 0.dp)
+                        .clickable(onClick = onRetry),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Refresh,
+                        contentDescription = "刷新歌单",
+                        tint = TextPrimary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+
+            // 分类横滑标签
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = AppSpacing.page),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(sheetTags, key = { it }) { tag ->
+                    CategoryPill(
+                        label = tag,
+                        selected = tag == sheetCat,
+                        onClick = { onSelectCat(tag) },
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            when {
+                isLoading && playlists.isEmpty() -> {
+                    LoadingBox(message = "正在加载歌单…", modifier = Modifier.weight(1f).fillMaxWidth())
+                }
+                error != null && playlists.isEmpty() -> {
+                    ErrorBox(message = error, onRetry = onRetry, modifier = Modifier.weight(1f).fillMaxWidth())
+                }
+                playlists.isEmpty() -> {
+                    EmptyBox(message = "该分类下暂无歌单", modifier = Modifier.weight(1f).fillMaxWidth())
+                }
+                else -> {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(3),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = AppSpacing.page,
+                            end = AppSpacing.page,
+                            top = 2.dp,
+                            bottom = BottomContentSpacer,
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                    ) {
+                        items(playlists, key = { "${it.platform}:${it.id}" }) { playlist ->
+                            PlaylistGridTile(
+                                playlist = playlist,
+                                onClick = { onOpenPlaylist(playlist) },
+                            )
+                        }
                     }
                 }
             }
         }
     }
-}
 }
 
 @Composable
@@ -190,157 +196,114 @@ private fun CategoryPill(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val isDark = Palette.isDark
-    val bgModifier = if (selected) {
-        Modifier.iosGlassCard(shape = RoundedCornerShape(14.dp), elevation = 3.dp)
-    } else {
-        Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (isDark) SurfaceSoft.copy(alpha = 0.5f) else Surface.copy(alpha = 0.65f))
-    }
-
     Box(
         modifier = Modifier
-            .then(bgModifier)
+            .then(
+                if (selected) {
+                    Modifier
+                        .clip(CircleShape)
+                        .background(PrimaryBrown)
+                } else {
+                    Modifier.iosGlassCard(shape = CircleShape, elevation = 0.dp)
+                }
+            )
             .clickable(onClick = onClick)
-            .padding(horizontal = AppSpacing.xxl, vertical = AppSpacing.sm),
+            .padding(horizontal = 15.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = if (selected) TextPrimary else TextSoft,
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) Color.White else TextMuted,
         )
     }
 }
 
 @Composable
-private fun OrderChip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun OrderPill(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) PrimaryBrown else SurfaceSoft.copy(alpha = 0.75f))
+            .clip(CircleShape)
+            .background(if (selected) PrimaryBrown else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = AppSpacing.xl, vertical = AppSpacing.xs),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
-            fontWeight = FontWeight.SemiBold,
-            color = if (selected) Color.White else TextSoft,
+            fontSize = 11.5.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) Color.White else TextMuted,
         )
     }
 }
 
 @Composable
-private fun PlaylistGlassCard(
+private fun PlaylistGridTile(
     playlist: PlaylistItem,
     onClick: () -> Unit,
 ) {
-    Box(
+    val playText = formatPlayCountText(playlist.playCount)
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .iosGlassCard(shape = RoundedCornerShape(20.dp), elevation = 4.dp)
-            .clickable(onClick = onClick)
-            .padding(AppSpacing.xl),
+            .clickable(onClick = onClick),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(14.dp))
+                .background(textHigh().copy(alpha = 0.06f)),
         ) {
-            SongCover(
-                url = playlist.coverUrl,
-                modifier = Modifier
-                    .size(76.dp)
-                    .aspectRatio(1f),
-                corner = 14.dp,
+            AsyncImage(
+                model = playlist.coverUrl,
+                contentDescription = playlist.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
             )
-
-            Spacer(Modifier.width(AppSpacing.xl))
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = playlist.name,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Spacer(Modifier.width(AppSpacing.xxs))
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = TextMuted,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-
-                Spacer(Modifier.height(AppSpacing.xxs))
-
-                val descText = playlist.description?.takeIf { it.isNotBlank() }
-                    ?: "${playlist.name} · 精选合辑，畅享好音乐"
-                Text(
-                    text = descText,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                    ),
-                    color = TextMuted,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+            if (playText.isNotBlank()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(34.dp)
+                        .align(Alignment.TopCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color(0x66000000), Color.Transparent)
+                            )
+                        )
                 )
-
-                Spacer(Modifier.height(AppSpacing.sm))
-
                 Row(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(SurfaceSoft.copy(alpha = 0.85f))
-                            .padding(horizontal = 7.dp, vertical = 2.5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Headphones,
-                            contentDescription = null,
-                            tint = TextSoft,
-                            modifier = Modifier.size(12.dp),
-                        )
-                        Spacer(Modifier.width(3.dp))
-                        Text(
-                            text = formatPlayCountText(playlist.playCount),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = TextSoft,
-                        )
-                    }
-
-                    val trackCount = playlist.trackCount?.takeIf { it > 0 }
-                    if (trackCount != null) {
-                        Spacer(Modifier.width(AppSpacing.md))
-                        Text(
-                            text = "$trackCount 首",
-                            fontSize = 11.sp,
-                            color = TextMuted,
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(12.dp),
+                    )
+                    Text(
+                        text = playText,
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
                 }
             }
         }
+        Spacer(Modifier.height(7.dp))
+        Text(
+            text = playlist.name,
+            color = textHigh(),
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Medium,
+            lineHeight = 16.5.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

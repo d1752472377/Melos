@@ -1,35 +1,25 @@
 package com.aesthetic.music.ui.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
-import com.aesthetic.music.ui.home.iosGlassCard
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PlayCircleOutline
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.TextFields
@@ -43,27 +33,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aesthetic.music.data.settings.QualityLevel
 import com.aesthetic.music.data.settings.ThemeMode
 import com.aesthetic.music.data.settings.UserPrefs
-import com.aesthetic.music.ui.components.BottomContentSpacer
-import com.aesthetic.music.ui.theme.Background
-import com.aesthetic.music.ui.theme.CardBorder
-import com.aesthetic.music.ui.theme.PrimaryBrown
-import com.aesthetic.music.ui.theme.Surface
+import com.aesthetic.music.ui.theme.Stone200
 import com.aesthetic.music.ui.theme.TextMuted
 import com.aesthetic.music.ui.theme.TextPrimary
 import com.aesthetic.music.ui.theme.TextSoft
-import com.aesthetic.music.ui.theme.AppSpacing
 
 private val ThemeMode.label: String
     get() = when (this) {
-        ThemeMode.SYSTEM -> "自动（跟随系统）"
+        ThemeMode.SYSTEM -> "跟随系统"
         ThemeMode.LIGHT -> "浅色"
         ThemeMode.DARK -> "深色"
     }
@@ -82,206 +67,168 @@ fun SettingsScreen(
     onCheckUpdate: (onResult: (String) -> Unit) -> Unit,
     isCheckingUpdate: Boolean = false,
 ) {
-    var updateStatus by remember { mutableStateOf("点击检查是否有新版本") }
+    var updateStatus by remember { mutableStateOf("检查新版本") }
 
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(bottom = BottomContentSpacer)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = AppSpacing.page)
-    ) {
-        Spacer(Modifier.height(statusBarTop + 16.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "返回",
-                tint = TextPrimary,
-                modifier = Modifier
-                    .size(24.dp)
-                    .clickable(onClick = onBack)
-            )
-            Spacer(Modifier.width(AppSpacing.lg))
-            Text(
-                text = "设置",
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold
-                ),
-                color = TextPrimary,
-            )
-        }
-
-        Spacer(Modifier.height(AppSpacing.xxxl))
-
-        SectionCard(title = "常用设置") {
+    SettingsPageScaffold(title = "设置", onBack = onBack) {
+        SettingsSection(title = "播放与声音") {
             SettingRow(
-                icon = Icons.Filled.Palette,
-                iconTint = PrimaryBrown,
-                label = "主题与外观",
-                subtitle = "${themeMode.label} · 状态栏${userPrefs.statusBarMode.label}",
-                onClick = { onOpenPage(SettingsPage.APPEARANCE) }
-            )
-            SettingRow(
-                icon = Icons.Filled.MusicNote,
-                iconTint = PrimaryBrown,
-                label = "音质",
-                subtitle = quality.label,
-                onClick = { onOpenPage(SettingsPage.QUALITY) }
-            )
-            SettingRow(
-                icon = Icons.Filled.PlayCircleOutline,
-                iconTint = PrimaryBrown,
+                icon = Icons.Filled.PlayCircle,
+                iconTint = Color(0xFF2563EB),
                 label = "播放设置",
                 subtitle = buildString {
                     append(if (userPrefs.preloadNext) "预加载下一首" else "不预加载")
                     if (userPrefs.crossFade) append(" · 淡入淡出")
                     if (userPrefs.mixWithOthers) append(" · 混合播放")
                 },
-                onClick = { onOpenPage(SettingsPage.PLAYBACK) }
+                onClick = { onOpenPage(SettingsPage.PLAYBACK) },
             )
+            SettingDivider()
+            SettingRow(
+                icon = Icons.Filled.MusicNote,
+                iconTint = Color(0xFFF59E0B),
+                label = "音质选择",
+                subtitle = quality.label,
+                onClick = { onOpenPage(SettingsPage.QUALITY) },
+            )
+            SettingDivider()
+            SettingRow(
+                icon = Icons.Filled.GraphicEq,
+                iconTint = Color(0xFF10B981),
+                label = "均衡器",
+                subtitle = "10 段均衡器与频响预设",
+                onClick = { onOpenPage(SettingsPage.EQUALIZER) },
+            )
+        }
+
+        SettingsGap()
+
+        SettingsSection(title = "界面与歌词") {
+            SettingRow(
+                icon = Icons.Filled.Palette,
+                iconTint = Color(0xFFF97316),
+                label = "主题与外观",
+                subtitle = "${themeMode.label} · 状态栏${userPrefs.statusBarMode.label}",
+                onClick = { onOpenPage(SettingsPage.APPEARANCE) },
+            )
+            SettingDivider()
             SettingRow(
                 icon = Icons.Filled.Subtitles,
-                iconTint = PrimaryBrown,
+                iconTint = Color(0xFF10B981),
                 label = "歌词显示",
                 subtitle = buildString {
                     append(if (userPrefs.lyricTranslation) "翻译歌词" else "不显示翻译")
                     append(if (userPrefs.lyricOnline) " · 在线" else " · 离线")
                     if (userPrefs.lyricLocal) append(" · 本地优先")
                 },
-                onClick = { onOpenPage(SettingsPage.LYRICS) }
+                onClick = { onOpenPage(SettingsPage.LYRICS) },
             )
+        }
+
+        SettingsGap()
+
+        SettingsSection(title = "下载与存储") {
             SettingRow(
                 icon = Icons.Filled.CloudDownload,
-                iconTint = PrimaryBrown,
+                iconTint = Color(0xFF0EA5E9),
                 label = "下载设置",
                 subtitle = buildString {
                     append(if (userPrefs.downloadWhilePlaying) "边听边下" else "不自动缓存")
                     if (userPrefs.downloadWifiOnly) append(" · 仅 WiFi")
                 },
-                onClick = { onOpenPage(SettingsPage.DOWNLOAD) }
+                onClick = { onOpenPage(SettingsPage.DOWNLOAD) },
             )
-            SettingRow(
-                icon = Icons.Filled.Tune,
-                iconTint = PrimaryBrown,
-                label = "专业调音台",
-                subtitle = "10 段均衡器 · 频响预设",
-                onClick = { onOpenPage(SettingsPage.EQUALIZER) }
-            )
+            SettingDivider()
             SettingRow(
                 icon = Icons.Filled.Storage,
-                iconTint = PrimaryBrown,
+                iconTint = Color(0xFF7C3AED),
                 label = "缓存管理",
-                onClick = { onOpenPage(SettingsPage.CACHE) }
+                subtitle = "音频、图片与临时文件",
+                onClick = { onOpenPage(SettingsPage.CACHE) },
             )
         }
 
-        Spacer(Modifier.height(AppSpacing.xl))
+        SettingsGap()
 
-        SectionCard(title = "关于软件") {
+        SettingsSection(title = "关于软件") {
             SettingRow(
                 icon = Icons.Filled.SystemUpdate,
-                iconTint = PrimaryBrown,
+                iconTint = Color(0xFFE11D48),
                 label = "检查更新",
                 subtitle = if (isCheckingUpdate) "检查中…" else updateStatus,
                 onClick = {
                     if (isCheckingUpdate) return@SettingRow
                     updateStatus = "检查中…"
-                    onCheckUpdate { result ->
-                        updateStatus = result
-                    }
-                }
+                    onCheckUpdate { result -> updateStatus = result }
+                },
             )
+            SettingDivider()
             SettingRow(
                 icon = Icons.Filled.Info,
-                iconTint = PrimaryBrown,
+                iconTint = Color(0xFF64748B),
                 label = "当前版本",
-                subtitle = com.aesthetic.music.BuildConfig.VERSION_NAME,
-                onClick = {}
+                subtitle = "v${com.aesthetic.music.BuildConfig.VERSION_NAME}",
+                showArrow = false,
+                onClick = {},
             )
+            SettingDivider()
             SettingRow(
                 icon = Icons.Filled.TextFields,
-                iconTint = PrimaryBrown,
+                iconTint = Color(0xFF64748B),
                 label = "字体",
-                subtitle = "MiSans（由小米提供并授权使用）",
-                onClick = {}
+                subtitle = "MiSans",
+                showArrow = false,
+                onClick = {},
             )
         }
     }
 }
 
 @Composable
-private fun SectionCard(title: String, content: @Composable () -> Unit) {
-    Column(
+private fun SettingDivider() {
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .iosGlassCard(shape = RoundedCornerShape(20.dp), elevation = 4.dp)
-            .padding(vertical = AppSpacing.lg)
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.5.sp
-            ),
-            color = TextMuted,
-            modifier = Modifier.padding(horizontal = AppSpacing.xxl, vertical = 2.dp),
-        )
-        Spacer(Modifier.height(AppSpacing.xs))
-        content()
-    }
+            .padding(start = 56.dp, end = 18.dp)
+            .height(0.5.dp)
+            .background(Stone200.copy(alpha = 0.55f)),
+    )
 }
 
 @Composable
 private fun SettingRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     iconTint: Color,
     label: String,
     subtitle: String? = null,
-    onClick: () -> Unit
+    showArrow: Boolean = true,
+    onClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = AppSpacing.xxl, vertical = AppSpacing.md),
-        verticalAlignment = Alignment.CenterVertically
+            .clickable(enabled = showArrow, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(iconTint.copy(alpha = 0.1f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(17.dp))
-        }
-        Spacer(Modifier.width(AppSpacing.lg))
-        Column(Modifier.weight(1f)) {
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(23.dp))
+        Spacer(Modifier.width(15.dp))
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = TextPrimary
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                color = TextPrimary,
             )
             if (!subtitle.isNullOrBlank()) {
-                Spacer(Modifier.height(1.dp))
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                    color = TextSoft,
-                    maxLines = 1
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = TextMuted,
                 )
             }
         }
-        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = TextMuted, modifier = Modifier.size(16.dp))
+        if (showArrow) {
+            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = TextSoft, modifier = Modifier.size(18.dp))
+        }
     }
 }

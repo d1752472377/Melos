@@ -1,6 +1,7 @@
 package com.aesthetic.music.ui.library
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,11 +36,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.aesthetic.music.data.model.Song
 import com.aesthetic.music.ui.components.BottomContentPadding
 import com.aesthetic.music.ui.components.QuadCover
@@ -105,183 +109,166 @@ fun SongCollectionHeaderCard(
     onShuffle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isDark = Palette.isDark
+    val heroCover = covers.firstOrNull()
+    val englishTag = when {
+        title.contains("喜欢") || title.contains("收藏") -> "MY FAVORITES"
+        title.contains("历史") -> "PLAY HISTORY"
+        title.contains("下载") -> "DOWNLOADS"
+        else -> "COLLECTION"
+    }
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .iosGlassCard(shape = RoundedCornerShape(AppRadius.hero), elevation = 4.dp)
-            .padding(AppSpacing.xxxl)
+            .height(216.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color(0xFF141923)),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            QuadCover(
-                covers = covers,
-                size = 76.dp,
-                corner = 16.dp,
+        if (!heroCover.isNullOrBlank()) {
+            AsyncImage(
+                model = heroCover,
+                contentDescription = title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
             )
-
-            Spacer(Modifier.width(AppSpacing.xl))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+        }
+        // 电影感深色渐变蒙版，保证白字与毛玻璃胶囊清晰锐利
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.0f to Color(0x660B101B),
+                            0.45f to Color(0x880B101B),
+                            1.0f to Color(0xE6090D16),
+                        )
+                    )
                 )
+        )
 
-                Spacer(Modifier.height(AppSpacing.sm))
-
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(AppRadius.md))
-                        .background(SurfaceSoft)
-                        .clickable(onClick = onSortClick)
-                        .padding(horizontal = AppSpacing.md, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Sort,
-                        contentDescription = null,
-                        tint = TextPrimary,
-                        modifier = Modifier.size(15.dp),
-                    )
-                    Spacer(Modifier.width(AppSpacing.xxs))
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = sortTitle,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Medium,
-                        ),
-                        color = TextPrimary,
+                        text = title,
+                        color = Color.White,
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.width(2.dp))
-                    Icon(
-                        imageVector = Icons.Filled.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = TextMuted,
-                        modifier = Modifier.size(16.dp),
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = "• $englishTag •  $songCount 首 · $artistCount 位歌手",
+                        color = Color.White.copy(alpha = 0.72f),
+                        fontSize = 11.sp,
+                        letterSpacing = 0.6.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                }
+                Spacer(Modifier.width(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.16f))
+                            .border(0.6.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                            .clickable(onClick = onSortClick),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Sort,
+                            contentDescription = sortTitle,
+                            tint = Color.White,
+                            modifier = Modifier.size(17.dp),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.16f))
+                            .border(0.6.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                            .clickable(onClick = onSearchClick),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Search,
+                            contentDescription = "搜索",
+                            tint = Color.White,
+                            modifier = Modifier.size(17.dp),
+                        )
+                    }
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(SurfaceSoft)
-                    .clickable(onClick = onSearchClick),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = "搜索",
-                    tint = TextPrimary,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-
-        Spacer(Modifier.height(AppSpacing.xxl))
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(AppRadius.lg))
-                .background(if (isDark) SurfaceSoft.copy(alpha = 0.5f) else Surface)
-                .height(IntrinsicSize.Min)
-                .padding(vertical = AppSpacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SongCollectionStatColumn(
-                label = "歌曲",
-                value = "$songCount",
-                modifier = Modifier.weight(1f),
-            )
-
-            SongCollectionStatDivider()
-
-            SongCollectionStatColumn(
-                label = "歌手",
-                value = "$artistCount",
-                modifier = Modifier.weight(1f),
-            )
-
-            SongCollectionStatDivider()
-
-            SongCollectionStatColumn(
-                label = "专辑",
-                value = "$albumCount",
-                modifier = Modifier.weight(1f),
-            )
-        }
-
-        Spacer(Modifier.height(AppSpacing.xxl))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.lg),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
             Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(AppRadius.lg))
-                    .background(PrimaryBrown)
-                    .clickable(onClick = onPlayAll),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
             ) {
-                Icon(
-                    imageVector = Icons.Filled.PlayArrow,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(19.dp),
-                )
-                Spacer(Modifier.width(AppSpacing.xs))
-                Text(
-                    text = "播放全部",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = Color.White,
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(AppRadius.lg))
-                    .background(if (isDark) SurfaceSoft else Surface)
-                    .clickable(onClick = onShuffle),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Shuffle,
-                    contentDescription = null,
-                    tint = TextPrimary,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(AppSpacing.xs))
-                Text(
-                    text = "随机播放",
-                    style = MaterialTheme.typography.labelLarge.copy(
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(42.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.18f))
+                        .border(0.8.dp, Color.White.copy(alpha = 0.34f), CircleShape)
+                        .clickable(onClick = onPlayAll),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(19.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "播放全部",
+                        color = Color.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                    ),
-                    color = TextPrimary,
-                )
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(42.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .border(0.8.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                        .clickable(onClick = onShuffle),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Shuffle,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "随机播放",
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
             }
         }
     }

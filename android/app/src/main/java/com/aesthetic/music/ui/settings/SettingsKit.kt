@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -37,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.aesthetic.music.ui.home.HomeAmbientGlowBackground
 import com.aesthetic.music.ui.home.iosGlassCard
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -66,38 +68,47 @@ fun SettingsPageScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = AppSpacing.page),
-    ) {
-        Spacer(Modifier.height(statusBarTop + 16.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+    Box(Modifier.fillMaxSize()) {
+        HomeAmbientGlowBackground()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = AppSpacing.page),
         ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "返回",
-                tint = TextPrimary,
-                modifier = Modifier
-                    .size(24.dp)
-                    .clickable(onClick = onBack)
-            )
-            Spacer(Modifier.width(AppSpacing.lg))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-                color = TextPrimary,
-            )
+            Spacer(Modifier.height(statusBarTop + 12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .iosGlassCard(shape = CircleShape, elevation = 0.dp)
+                        .clickable(onClick = onBack),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "返回",
+                        tint = TextPrimary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = TextPrimary,
+                )
+            }
+            Spacer(Modifier.height(22.dp))
+            content()
+            Spacer(Modifier.height(BottomContentSpacer))
         }
-        Spacer(Modifier.height(AppSpacing.xxxl))
-        content()
-        Spacer(Modifier.height(BottomContentSpacer))
     }
 }
 
@@ -111,38 +122,31 @@ fun SettingsSection(
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
                 ),
-                color = TextSoft,
-                modifier = Modifier.padding(start = AppSpacing.xs, bottom = AppSpacing.sm),
+                color = TextMuted,
+                modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
             )
         }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .iosGlassCard(shape = RoundedCornerShape(AppRadius.card), elevation = 4.dp),
+                .iosGlassCard(shape = RoundedCornerShape(20.dp), elevation = 0.dp)
+                .padding(vertical = 4.dp),
             content = content,
         )
     }
 }
 
 @Composable
-fun SettingsGap(height: Int = 14) {
+fun SettingsGap(height: Int = 18) {
     Spacer(Modifier.height(height.dp))
 }
 
 @Composable
 private fun RowIcon(icon: ImageVector, tint: Color) {
-    Box(
-        modifier = Modifier
-            .size(32.dp)
-            .clip(RoundedCornerShape(AppRadius.xs))
-            .background(tint.copy(alpha = 0.1f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
-    }
+    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
 }
 
 @Composable

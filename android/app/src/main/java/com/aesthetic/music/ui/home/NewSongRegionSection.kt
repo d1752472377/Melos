@@ -74,41 +74,36 @@ fun NewSongRegionSection(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = AppSpacing.xxl)
-            .glassCard(shape = RoundedCornerShape(20.dp))
-            .padding(AppSpacing.xl),
+            .padding(horizontal = AppSpacing.xxl),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "新歌首发",
                 color = textHigh(),
-                fontSize = 14.sp,
+                fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                lineHeight = 18.sp,
-            )
-            Spacer(Modifier.width(AppSpacing.sm))
-            Text(
-                text = "NEW RELEASES",
-                color = textLow(),
-                fontSize = 8.sp,
-                letterSpacing = 1.sp,
-                lineHeight = 12.sp,
+                lineHeight = 22.sp,
             )
             if (onOpenMore != null) {
                 Spacer(Modifier.weight(1f))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = "全部新歌",
-                    tint = textLow(),
+                Box(
                     modifier = Modifier
-                        .size(22.dp)
+                        .size(28.dp)
                         .clip(CircleShape)
                         .clickable(onClick = onOpenMore),
-                )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = "全部新歌",
+                        tint = textMedium(),
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
         }
 
-        Spacer(Modifier.height(AppSpacing.lg))
+        Spacer(Modifier.height(AppSpacing.md))
 
         Row(
             modifier = Modifier.fillMaxWidth(),

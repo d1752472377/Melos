@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -86,9 +88,9 @@ fun HomeScreen(
             .distinctBy { it.id }
     }
 
-    // 猜你喜欢优先用按日推荐的歌单曲目，拿不到就退回新歌/热歌池
+    // 猜你喜欢合并日推歌单与新歌/热歌池，避免单个专辑型歌单导致封面和歌手全部重复
     val guessSongs = remember(recommendSongs, poolSongs) {
-        (if (recommendSongs.isNotEmpty()) recommendSongs else poolSongs).distinctBy { it.id }
+        (recommendSongs + poolSongs).distinctBy { "${it.platform}:${it.id}" }
     }
 
     val songsMap = remember(newSongs, hotSongs, poolSongs) {
@@ -147,13 +149,46 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xxxl)
         ) {
             item(key = "home_top_bar") {
-                DiscoverTopBar(
-                    active = DiscoverTab.DISCOVER,
-                    onOpenDiscover = {},
-                    onOpenFm = onOpenFm,
-                    onSearch = onOpenSearch,
-                    onRecognition = onOpenRecognition,
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(start = AppSpacing.xxl, end = AppSpacing.xxl, top = AppSpacing.md)
+                        .height(44.dp)
+                        .glassCard(shape = CircleShape, elevation = 0.dp)
+                        .clickable(onClick = onOpenSearch)
+                        .padding(start = 16.dp, end = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = "搜索",
+                        tint = textLow(),
+                        modifier = Modifier.size(19.dp),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = "搜索歌曲、歌手、专辑",
+                        color = textLow(),
+                        fontSize = 13.5.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(textHigh().copy(alpha = if (appIsDark()) 0.10f else 0.05f))
+                            .clickable(onClick = onOpenRecognition),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Mic,
+                            contentDescription = "听歌识曲",
+                            tint = textHigh(),
+                            modifier = Modifier.size(17.dp),
+                        )
+                    }
+                }
             }
 
             if (targetPlaylist != null) {
@@ -166,6 +201,10 @@ fun HomeScreen(
                         isLoadingSongs = isLoadingRecommendSongs && recommendSongs.isEmpty(),
                         isPlaying = isPlaying,
                         onOpenPlaylist = onOpenPlaylistDetail,
+                        onOpenFm = onOpenFm,
+                        onOpenRanks = onOpenRanksPage,
+                        onOpenNewSongs = onOpenNewSongs,
+                        onOpenSheetSquare = onOpenSheetSquare,
                     )
                 }
             }

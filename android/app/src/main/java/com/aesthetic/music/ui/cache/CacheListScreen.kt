@@ -75,30 +75,62 @@ fun CacheListScreen(
                 .padding(horizontal = AppSpacing.page)
                 .padding(top = AppSpacing.section)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(152.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(
+                        androidx.compose.ui.graphics.Brush.linearGradient(
+                            listOf(Color(0xFF141E30), Color(0xFF243B55))
+                        )
+                    )
+                    .padding(18.dp),
             ) {
-                Text(
-                    text = "本地缓存",
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = TextPrimary,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                )
-                if (songs.isNotEmpty()) {
-                    DangerCapsuleButton(text = "清空全部", onClick = { showClearConfirm = true })
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "本地缓存",
+                                color = Color.White,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                            )
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                text = "• LOCAL CACHE •  ${uniqueSongs.size} 首 · $totalSizeText",
+                                color = Color.White.copy(alpha = 0.72f),
+                                fontSize = 11.sp,
+                                letterSpacing = 0.6.sp,
+                            )
+                        }
+                        if (songs.isNotEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.16f))
+                                    .border(0.6.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                                    .clickable { showClearConfirm = true }
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Text("清空全部", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                            }
+                        }
+                    }
+                    Text(
+                        text = "播放过的歌曲自动缓存，离线秒开",
+                        color = Color.White.copy(alpha = 0.62f),
+                        fontSize = 12.sp,
+                    )
                 }
             }
-            Spacer(Modifier.height(AppSpacing.xs))
-            Text(
-                text = "已缓存 ${songs.size} 首歌曲",
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                color = TextSoft
-            )
 
             Spacer(Modifier.height(AppSpacing.xxl))
 

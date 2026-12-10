@@ -179,19 +179,19 @@ object AppColors {
     val rankingPlaceholderLight = Color(0xFFE2E8F0)
     val homeHole = Color(0xFF0F172A)
 
-    // 环境光：纯净冷调冰蓝/靛蓝/青色，彻底去除偏黄暖雾
-    val auroraLightBase = Color(0xFFF1F5F9)
+    // 环境光：通透冰蓝微光 + 洁净浅冷白底，清爽无黄调
+    val auroraLightBase = Color(0xFFF4F7FB)
     val auroraDarkBase = Color(0xFF0A0E17)
     val auroraDarkTop = Color(0xFF0F1624)
     val auroraDarkBottom = Color(0xFF070A12)
-    val auroraPeach = Color(0xFFDBEAFE)
-    val auroraLavender = Color(0xFFE0E7FF)
-    val auroraMint = Color(0xFFD1FAE5)
+    val auroraPeach = Color(0xFFD6EAFF)
+    val auroraLavender = Color(0xFFE3E9FF)
+    val auroraMint = Color(0xFFD7F3EC)
     val auroraDarkPurple = Color(0xFF1E293B)
     val auroraDarkTeal = Color(0xFF0F2937)
-    val auroraOrange = Color(0xFFBFDBFE)
-    val auroraYellow = Color(0xFFE0F2FE)
-    val auroraPink = Color(0xFFE0E7FF)
+    val auroraOrange = Color(0xFFC4E2FF)
+    val auroraYellow = Color(0xFFDDF0FF)
+    val auroraPink = Color(0xFFE2E8FF)
 
     val coverPlaceholderLight1 = Color(0xFFE6ECF4)
     val coverPlaceholderLight2 = Color(0xFFDCE4EF)

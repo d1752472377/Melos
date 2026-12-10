@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
@@ -92,6 +93,7 @@ fun PlayerControlCenterSheet(
     onTogglePlayMode: () -> Unit,
     onDownload: () -> Unit,
     onAddToPlaylist: () -> Unit,
+    onOpenComments: (() -> Unit)? = null,
     currentQuality: QualityLevel,
     onQualityChange: (QualityLevel) -> Unit,
     currentLyricFontSize: LyricFontSize,
@@ -101,6 +103,7 @@ fun PlayerControlCenterSheet(
     currentBgBlurMode: BackgroundBlurMode,
     onBgBlurModeChange: (BackgroundBlurMode) -> Unit,
     hazeState: HazeState? = null,
+    accentBgColor: Color? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -111,7 +114,10 @@ fun PlayerControlCenterSheet(
         scrimColor = Color.Black.copy(alpha = 0.55f),
         dragHandle = null,
     ) {
-        val hazeModifier = if (hazeState != null) {
+        val baseTop = accentBgColor?.copy(alpha = 0.94f) ?: AppColors.controlBgTop
+        val baseBottom = accentBgColor?.let { androidx.compose.ui.graphics.lerp(it, Color(0xFF070B12), 0.35f).copy(alpha = 0.97f) }
+            ?: AppColors.controlBgBottom
+        val hazeModifier = if (hazeState != null && accentBgColor == null) {
             Modifier.hazeEffect(
                 state = hazeState,
                 style = HazeDefaults.style(
@@ -122,12 +128,7 @@ fun PlayerControlCenterSheet(
             )
         } else {
             Modifier.background(
-                Brush.verticalGradient(
-                    listOf(
-                        AppColors.controlBgTop,
-                        AppColors.controlBgBottom,
-                    )
-                )
+                Brush.verticalGradient(listOf(baseTop, baseBottom))
             )
         }
 
@@ -212,6 +213,28 @@ fun PlayerControlCenterSheet(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
+
+                if (onOpenComments != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .clickable {
+                                onDismissRequest()
+                                onOpenComments()
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Outlined.ChatBubbleOutline,
+                            contentDescription = "查看评论",
+                            tint = Color.White.copy(alpha = 0.9f),
+                            modifier = Modifier.size(17.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
                 }
 
                 Box(

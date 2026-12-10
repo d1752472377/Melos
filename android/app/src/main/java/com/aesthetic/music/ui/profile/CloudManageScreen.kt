@@ -54,6 +54,7 @@ import com.aesthetic.music.data.api.SessionDto
 import com.aesthetic.music.data.api.UserInfo
 import com.aesthetic.music.ui.components.BottomContentSpacer
 import com.aesthetic.music.ui.components.SecondaryPageTopBar
+import com.aesthetic.music.ui.components.glassCard
 import com.aesthetic.music.ui.home.HomeAmbientGlowBackground
 import com.aesthetic.music.ui.theme.AccentMint
 import com.aesthetic.music.ui.theme.Background
@@ -296,9 +297,8 @@ fun CloudManageScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .border(1.dp, Stone200, RoundedCornerShape(10.dp))
-                            .background(Surface)
+                            .clip(CircleShape)
+                            .background(PrimaryBrown.copy(alpha = 0.10f))
                             .clickable {
                                 showSessions = !showSessions
                                 if (showSessions) onLoadSessions()
@@ -505,9 +505,8 @@ fun CloudManageScreen(
 
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .border(1.dp, Stone200, RoundedCornerShape(10.dp))
-                            .background(Surface)
+                            .clip(CircleShape)
+                            .background(com.aesthetic.music.ui.theme.AppColors.crimson.copy(alpha = 0.10f))
                             .clickable { showLogoutDialog = true }
                             .padding(horizontal = AppSpacing.xxl, vertical = AppSpacing.sm),
                         contentAlignment = Alignment.Center,
@@ -518,7 +517,7 @@ fun CloudManageScreen(
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                             ),
-                            color = TextPrimary,
+                            color = com.aesthetic.music.ui.theme.AppColors.crimson,
                         )
                     }
                 }
@@ -539,9 +538,7 @@ private fun SectionCard(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, CardBorder, RoundedCornerShape(14.dp))
-            .clip(RoundedCornerShape(14.dp))
-            .background(Surface)
+            .glassCard(shape = RoundedCornerShape(20.dp), elevation = 0.dp)
             .padding(AppSpacing.xxl),
         content = content,
     )

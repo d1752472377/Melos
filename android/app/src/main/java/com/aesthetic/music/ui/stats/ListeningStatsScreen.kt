@@ -420,14 +420,13 @@ private fun QuickSliceCard(
     Column(
         modifier = modifier
             .clip(shape)
-            .background(if (highlight) AccentAmber.copy(alpha = 0.10f) else GlassSurfaceSoft)
-            .border(1.dp, GlassBorder, shape)
+            .background(if (highlight) com.aesthetic.music.ui.theme.PrimaryBrown.copy(alpha = 0.10f) else Stone100.copy(alpha = 0.72f))
             .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.lg),
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-            color = if (highlight) AccentAmber else TextSoft,
+            color = if (highlight) com.aesthetic.music.ui.theme.PrimaryBrown else TextSoft,
         )
         Spacer(Modifier.height(AppSpacing.sm))
         Text(

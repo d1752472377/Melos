@@ -488,7 +488,7 @@ fun AppShell(viewModel: MainViewModel, playerManager: PlayerManager) {
                 }
 
                 composable(ScreenRoute.ArtistDetail.route) {
-                    ArtistDetailDestination(viewModel.artistPage, viewModel.library, nav, actions, playerManager)
+                    ArtistDetailDestination(viewModel.artistPage, viewModel.playlistDetail, viewModel.library, nav, actions, playerManager)
                 }
                 composable(ScreenRoute.ArtistAllSongs.route) {
                     ArtistAllSongsDestination(viewModel.artistPage, viewModel.library, actions, playerManager)

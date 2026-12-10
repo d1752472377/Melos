@@ -1398,23 +1398,48 @@ object PlatformMusicService {
         return PlaylistDetailData(info = info, songs = songs)
     }
 
+    private val randomPlaylistCats = listOf(
+        "华语", "流行", "欧美", "民谣", "摇滚", "电子", "粤语", "日语", "轻音乐", "治愈", "影视原声", "古风", "说唱"
+    )
+
     suspend fun getHotPlaylists(limit: Int = 20): List<PlaylistItem> {
         val safeLimit = limit.coerceIn(1, 50)
-        val url = "https://music.163.com/api/personalized/playlist?limit=$safeLimit"
-        val root = getJson(url)
-        val result = root.getAsJsonArray("result") ?: return emptyList()
-        return result.mapNotNull { elem ->
-            val obj = elem.asJsonObject ?: return@mapNotNull null
-            val id = obj.get("id")?.asString ?: return@mapNotNull null
-            PlaylistItem(
-                id = id,
-                name = obj.get("name")?.asString.orEmpty(),
-                coverUrl = fixPicUrl(obj.get("picUrl")?.asString),
-                playCount = obj.get("playCount")?.asLong,
-                trackCount = obj.get("trackCount")?.asLong,
-                platform = "netease"
-            )
+        // 随机挑 2 个分类拉取精品歌单，避免匿名 /api/personalized/playlist 几个月一直返回同一批静态歌单
+        val pickedCats = randomPlaylistCats.shuffled().take(2)
+        val merged = LinkedHashMap<String, PlaylistItem>()
+        for (cat in pickedCats) {
+            try {
+                sheetPlaylists(cat = cat, order = "new", limit = 20)
+                    .shuffled()
+                    .take(12)
+                    .forEach { item -> merged.putIfAbsent(item.id, item) }
+            } catch (_: Exception) {
+            }
         }
+        if (merged.size < safeLimit) {
+            try {
+                val url = "https://music.163.com/api/personalized/playlist?limit=$safeLimit"
+                val root = getJson(url)
+                val result = root.getAsJsonArray("result")
+                result?.forEach { elem ->
+                    val obj = elem.asJsonObject ?: return@forEach
+                    val id = obj.get("id")?.asString ?: return@forEach
+                    merged.putIfAbsent(
+                        id,
+                        PlaylistItem(
+                            id = id,
+                            name = obj.get("name")?.asString.orEmpty(),
+                            coverUrl = fixPicUrl(obj.get("picUrl")?.asString),
+                            playCount = obj.get("playCount")?.asLong,
+                            trackCount = obj.get("trackCount")?.asLong,
+                            platform = "netease",
+                        ),
+                    )
+                }
+            } catch (_: Exception) {
+            }
+        }
+        return merged.values.toList().shuffled().take(safeLimit)
     }
 
     suspend fun getDaily(limit: Int = 8): DailyData {

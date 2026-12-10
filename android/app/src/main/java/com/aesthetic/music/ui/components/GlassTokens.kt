@@ -39,14 +39,14 @@ fun coverPlaceholder(): Color = textMedium().copy(alpha = 0.12f)
 
 @Composable
 fun glassBg(): Color =
-    if (appIsDark()) AppColors.glassBgDark else Color.White.copy(alpha = 0.94f)
+    if (appIsDark()) AppColors.glassBgDark.copy(alpha = 0.86f) else Color.White.copy(alpha = 0.72f)
 
 @Composable
 fun glassBorder(): Color =
-    if (appIsDark()) Color.White.copy(alpha = 0.09f) else Color(0xFFE2E8F0)
+    if (appIsDark()) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.75f)
 
 @Composable
-fun glassSubtleSurface(): Color = if (appIsDark()) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.85f)
+fun glassSubtleSurface(): Color = if (appIsDark()) Color.White.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.65f)
 
 val DefaultCoverTone = AppColors.defaultCoverTone
 
@@ -65,12 +65,12 @@ fun usesLiquidGlassButtons(settingsAvailable: Boolean = true): Boolean =
 @Composable
 fun Modifier.glassCard(shape: Shape, elevation: Dp = 8.dp): Modifier {
     val dark = appIsDark()
-    val base = if (elevation > 0.dp) {
+    val base = if (dark && elevation > 0.dp) {
         Modifier.shadow(
-            elevation = if (dark) elevation else (elevation * 0.65f).coerceAtLeast(2.dp),
+            elevation = elevation,
             shape = shape,
-            ambientColor = if (dark) Color.Black.copy(alpha = 0.25f) else Color(0x140F172A),
-            spotColor = if (dark) Color.Black.copy(alpha = 0.35f) else Color(0x1A0F172A),
+            ambientColor = Color.Black.copy(alpha = 0.22f),
+            spotColor = Color.Black.copy(alpha = 0.30f),
         )
     } else {
         Modifier

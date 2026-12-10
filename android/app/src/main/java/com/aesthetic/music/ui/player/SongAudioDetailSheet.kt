@@ -56,6 +56,7 @@ fun SongAudioDetailSheet(
     audioSpec: AudioRealtimeSpec,
     lyricSpec: LyricMetaSpec,
     hazeState: HazeState? = null,
+    accentBgColor: Color? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
@@ -69,7 +70,10 @@ fun SongAudioDetailSheet(
         scrimColor = Color.Black.copy(alpha = 0.55f),
         dragHandle = null,
     ) {
-        val hazeModifier = if (hazeState != null) {
+        val baseTop = accentBgColor?.copy(alpha = 0.94f) ?: AppColors.audioSheetTop
+        val baseBottom = accentBgColor?.let { androidx.compose.ui.graphics.lerp(it, Color(0xFF070B12), 0.35f).copy(alpha = 0.97f) }
+            ?: AppColors.audioSheetBottom
+        val hazeModifier = if (hazeState != null && accentBgColor == null) {
             Modifier.hazeEffect(
                 state = hazeState,
                 style = HazeDefaults.style(
@@ -80,12 +84,7 @@ fun SongAudioDetailSheet(
             )
         } else {
             Modifier.background(
-                Brush.verticalGradient(
-                    listOf(
-                        AppColors.audioSheetTop,
-                        AppColors.audioSheetBottom,
-                    )
-                )
+                Brush.verticalGradient(listOf(baseTop, baseBottom))
             )
         }
 

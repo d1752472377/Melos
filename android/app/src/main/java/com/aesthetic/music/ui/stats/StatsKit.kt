@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aesthetic.music.data.settings.DayPoint
 import com.aesthetic.music.data.settings.ListeningInsights
+import com.aesthetic.music.ui.home.HomeAmbientGlowBackground
 import com.aesthetic.music.ui.home.iosGlassCard
 import com.aesthetic.music.ui.theme.AccentAmber
 import com.aesthetic.music.ui.theme.AccentCyan
@@ -56,6 +57,7 @@ fun StatsGradientBackground(content: @Composable () -> Unit) {
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
+        HomeAmbientGlowBackground()
         content()
     }
 }
@@ -70,7 +72,7 @@ fun StatsGlassCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .iosGlassCard(shape = shape, elevation = 4.dp)
+            .iosGlassCard(shape = shape, elevation = 0.dp)
             .padding(padding.dp),
         content = content,
     )

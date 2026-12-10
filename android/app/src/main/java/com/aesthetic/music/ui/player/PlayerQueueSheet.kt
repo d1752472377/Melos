@@ -73,15 +73,17 @@ fun PlayerQueueSheet(
     onClear: () -> Unit,
     onToggleFavorite: (Song) -> Unit,
     onAddToPlaylist: (Song) -> Unit,
+    accentBgColor: Color? = null,
 ) {
-    val dark = Palette.isDark
-    val container = if (dark) AppColors.queueContainerDark else AppColors.queueContainerLight
-    val titleColor = if (dark) AppColors.queueTitleDark else AppColors.ink
-    val subColor = if (dark) AppColors.gray else AppColors.graySoft
-    val iconColor = if (dark) Color.White.copy(alpha = 0.62f) else AppColors.queueIconLight
-    val chipBg = if (dark) Color.White.copy(alpha = 0.10f) else AppColors.queueChipLight
-    val accent = AppColors.queueAccent
-    val rowActiveBg = if (dark) Color.White.copy(alpha = 0.06f) else AppColors.queueActiveLight
+    val dark = Palette.isDark || accentBgColor != null
+    val container = accentBgColor?.copy(alpha = 0.96f)
+        ?: if (dark) AppColors.queueContainerDark else AppColors.queueContainerLight
+    val titleColor = if (dark) Color.White else AppColors.ink
+    val subColor = if (dark) Color.White.copy(alpha = 0.65f) else AppColors.graySoft
+    val iconColor = if (dark) Color.White.copy(alpha = 0.72f) else AppColors.queueIconLight
+    val chipBg = if (dark) Color.White.copy(alpha = 0.12f) else AppColors.queueChipLight
+    val accent = if (accentBgColor != null) Color.White else AppColors.queueAccent
+    val rowActiveBg = if (dark) Color.White.copy(alpha = 0.10f) else AppColors.queueActiveLight
 
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = (currentIndex - 1).coerceAtLeast(0),

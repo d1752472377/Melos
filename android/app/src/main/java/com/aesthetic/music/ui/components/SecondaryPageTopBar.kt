@@ -1,6 +1,7 @@
 package com.aesthetic.music.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,11 +20,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aesthetic.music.ui.home.iosGlassCard
 import com.aesthetic.music.ui.theme.AppSpacing
 import com.aesthetic.music.ui.theme.TextPrimary
 
@@ -46,27 +47,31 @@ fun SecondaryPageTopBar(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = "返回",
-            tint = TextPrimary,
+        Box(
             modifier = Modifier
-                .clip(CircleShape)
-                .clickable(onClick = onBack)
-                .padding(AppSpacing.xxs)
-                .size(24.dp),
-        )
-        Spacer(Modifier.width(AppSpacing.md))
+                .size(38.dp)
+                .iosGlassCard(shape = CircleShape, elevation = 0.dp)
+                .clickable(onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "返回",
+                tint = TextPrimary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall.copy(
-                fontSize = 24.sp,
+                fontSize = 21.sp,
                 fontWeight = FontWeight.Bold,
             ),
             color = TextPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f),
         )
         if (trailing != null) {
             Spacer(Modifier.width(AppSpacing.sm))
