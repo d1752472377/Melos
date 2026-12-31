@@ -194,6 +194,26 @@ object SourceRegistryStore {
         update(id) { it.copy(lastUsedAt = System.currentTimeMillis()) }
     }
 
+    fun moveUp(id: String): Boolean {
+        val all = list().toMutableList()
+        val idx = all.indexOfFirst { it.id == id }
+        if (idx <= 0) return false
+        val item = all.removeAt(idx)
+        all.add(idx - 1, item)
+        saveAll(all)
+        return true
+    }
+
+    fun moveDown(id: String): Boolean {
+        val all = list().toMutableList()
+        val idx = all.indexOfFirst { it.id == id }
+        if (idx < 0 || idx >= all.lastIndex) return false
+        val item = all.removeAt(idx)
+        all.add(idx + 1, item)
+        saveAll(all)
+        return true
+    }
+
     private fun pluginJson(p: SourcePlugin): JsonObject = JsonObject().apply {
         addProperty("id", p.id)
         addProperty("name", p.name)

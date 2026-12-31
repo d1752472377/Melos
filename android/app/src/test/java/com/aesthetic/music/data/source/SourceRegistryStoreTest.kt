@@ -134,4 +134,19 @@ class SourceRegistryStoreTest {
         assertEquals(1, SourceRegistryStore.list().size)
         assertFalse(created.id.isBlank())
     }
+
+    @Test
+    fun `上移与下移会按顺序调整插件位置`() {
+        SourceRegistryStore.upsert(plugin(id = "p1", name = "一"))
+        SourceRegistryStore.upsert(plugin(id = "p2", name = "二"))
+        SourceRegistryStore.upsert(plugin(id = "p3", name = "三"))
+
+        assertFalse(SourceRegistryStore.moveUp("p1"))
+        assertTrue(SourceRegistryStore.moveUp("p2"))
+        assertEquals(listOf("p2", "p1", "p3"), SourceRegistryStore.list().map { it.id })
+
+        assertTrue(SourceRegistryStore.moveDown("p1"))
+        assertEquals(listOf("p2", "p3", "p1"), SourceRegistryStore.list().map { it.id })
+        assertFalse(SourceRegistryStore.moveDown("p1"))
+    }
 }

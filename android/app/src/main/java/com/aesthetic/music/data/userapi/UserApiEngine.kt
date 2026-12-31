@@ -3,13 +3,16 @@ package com.aesthetic.music.data.userapi
 import android.content.Context
 import android.util.Log
 import com.aesthetic.music.data.model.Song
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.charset.StandardCharsets
@@ -17,6 +20,13 @@ import java.util.concurrent.atomic.AtomicLong
 import com.aesthetic.music.service.LogReporter
 
 object UserApiEngine {
+
+    data class ScriptUpdateAlert(
+        val pluginId: String,
+        val log: String,
+        val updateUrl: String,
+        val receivedAt: Long = System.currentTimeMillis(),
+    )
 
     private const val TAG = "UserApiEngine"
     private const val CORE_ASSET = "script/lx-core.js"
@@ -49,6 +59,63 @@ object UserApiEngine {
 
     private val _loadedPluginId = MutableStateFlow<String?>(null)
     val loadedPluginId: StateFlow<String?> = _loadedPluginId.asStateFlow()
+
+    private val _updateAlerts = MutableStateFlow<Map<String, ScriptUpdateAlert>>(emptyMap())
+    val updateAlerts: StateFlow<Map<String, ScriptUpdateAlert>> = _updateAlerts.asStateFlow()
+
+    fun clearUpdateAlert(pluginId: String) {
+        _updateAlerts.update { it - pluginId }
+    }
+
+    /**
+     * 在独立的临时沙箱里运行一次插件初始化，捕获脚本通过 `lx.send(EVENT_NAMES.updateAlert, ...)`
+     * 主动上报的更新通知与下载地址，不会打断当前播放中的主沙箱实例。
+     */
+    suspend fun probeUpdateAlert(
+        scriptContent: String,
+        meta: ScriptMetadata,
+        pluginId: String,
+        waitAfterInitMs: Long = 4_500L,
+    ): ScriptUpdateAlert? {
+        val core = runCatching { readCoreAsset() }.getOrNull() ?: return null
+        val alertDeferred = CompletableDeferred<ScriptUpdateAlert>()
+        val tempRuntime = LxRuntime(
+            engineFactory = { HarlonQuickJsEngine() },
+            coreJs = core,
+            onLog = { line -> Log.d("UserApi-UpdateProbe", line) },
+            onUpdateAlert = { alert ->
+                val log = alert.optString("log").trim()
+                val updateUrl = alert.optString("updateUrl").trim()
+                if (log.isNotBlank() || updateUrl.isNotBlank()) {
+                    alertDeferred.complete(ScriptUpdateAlert(pluginId, log, updateUrl))
+                }
+            },
+        )
+        return try {
+            val info = JSONObject()
+                .put("id", meta.id.ifBlank { pluginId })
+                .put("name", meta.name)
+                .put("version", meta.version)
+                .put("description", meta.description)
+                .put("author", meta.author)
+                .put("homepage", meta.homepage)
+                .put("env", "mobile")
+            val init = tempRuntime.load(scriptContent, info.toString(), INIT_TIMEOUT_MS)
+            if (!init.ready && !alertDeferred.isCompleted) {
+                return null
+            }
+            val captured = withTimeoutOrNull(waitAfterInitMs) { alertDeferred.await() }
+            if (captured != null) {
+                _updateAlerts.update { it + (pluginId to captured) }
+            }
+            captured
+        } catch (t: Throwable) {
+            Log.w(TAG, "探针检测脚本更新失败 [$pluginId]: ${t.message}")
+            null
+        } finally {
+            runCatching { tempRuntime.close() }
+        }
+    }
 
     fun init(context: Context) {
         if (appContext != null) return
@@ -83,7 +150,16 @@ object UserApiEngine {
                 engineFactory = { HarlonQuickJsEngine() },
                 coreJs = core,
                 onLog = { line -> Log.d("UserApi-JS", line) },
-                onUpdateAlert = { alert -> Log.i(TAG, "Script update alert: $alert") },
+                onUpdateAlert = { alert ->
+                    val log = alert.optString("log").trim()
+                    val updateUrl = alert.optString("updateUrl").trim()
+                    Log.i(TAG, "Script update alert [$pluginId]: log=$log, updateUrl=$updateUrl")
+                    if (!pluginId.isNullOrBlank() && (log.isNotBlank() || updateUrl.isNotBlank())) {
+                        _updateAlerts.update {
+                            it + (pluginId to ScriptUpdateAlert(pluginId, log, updateUrl))
+                        }
+                    }
+                },
             )
             val info = JSONObject()
                 .put("id", actualMeta.id)

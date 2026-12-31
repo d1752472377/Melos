@@ -6,6 +6,8 @@ import android.util.Log
 import com.aesthetic.music.data.source.DetectTarget
 import com.aesthetic.music.data.source.PlatformQualityGroup
 import com.aesthetic.music.data.source.PluginDetectState
+import com.aesthetic.music.data.source.PluginUpdateNotice
+import com.aesthetic.music.data.source.PluginUpdater
 import com.aesthetic.music.data.source.ProbeStatus
 import com.aesthetic.music.data.source.SourceDetector
 import com.aesthetic.music.data.source.SourceManager
@@ -13,12 +15,11 @@ import com.aesthetic.music.data.source.SourcePlatform
 import com.aesthetic.music.data.source.SourcePlugin
 import com.aesthetic.music.data.source.SourceProbe
 import com.aesthetic.music.data.source.SourceRegistryStore
-import com.aesthetic.music.service.LogReporter
 import com.aesthetic.music.data.source.SourceStatsStore
 import com.aesthetic.music.data.userapi.UserApiEngine
 import com.aesthetic.music.data.userapi.UserApiStore
+import com.aesthetic.music.service.LogReporter
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,7 +27,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
 class SourceController(
@@ -52,11 +52,29 @@ class SourceController(
     private val _checkingUpdates = MutableStateFlow(false)
     val checkingUpdates: StateFlow<Boolean> = _checkingUpdates.asStateFlow()
 
+    private val _availableUpdates = MutableStateFlow<Map<String, PluginUpdateNotice>>(emptyMap())
+    val availableUpdates: StateFlow<Map<String, PluginUpdateNotice>> = _availableUpdates.asStateFlow()
+
+    private val _showUpdatesListDialog = MutableStateFlow(false)
+    val showUpdatesListDialog: StateFlow<Boolean> = _showUpdatesListDialog.asStateFlow()
+
+    private val _activeUpdateNotice = MutableStateFlow<PluginUpdateNotice?>(null)
+    val activeUpdateNotice: StateFlow<PluginUpdateNotice?> = _activeUpdateNotice.asStateFlow()
+
+    private val _updatingPluginId = MutableStateFlow<String?>(null)
+    val updatingPluginId: StateFlow<String?> = _updatingPluginId.asStateFlow()
+
+    private val _updateProgressStage = MutableStateFlow("")
+    val updateProgressStage: StateFlow<String> = _updateProgressStage.asStateFlow()
+
     private val _detectProgress = MutableStateFlow(0 to 0)
     val detectProgress: StateFlow<Pair<Int, Int>> = _detectProgress.asStateFlow()
 
     private val _lastDetectAt = MutableStateFlow(0L)
     val lastDetectAt: StateFlow<Long> = _lastDetectAt.asStateFlow()
+
+    @Volatile
+    private var lastSilentUpdateCheckAt: Long = 0L
 
     val loadedPluginId: StateFlow<String?> = UserApiEngine.loadedPluginId
     val engineReady: StateFlow<Boolean> = UserApiEngine.isEngineReady
@@ -75,19 +93,51 @@ class SourceController(
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .followRedirects(true)
+            .followSslRedirects(true)
             .build()
     }
 
+    private val updater: PluginUpdater by lazy { PluginUpdater(httpClient) }
+
     init {
         refresh()
+        observeRuntimeUpdateAlerts()
+    }
+
+    private fun observeRuntimeUpdateAlerts() {
+        scope.launch {
+            UserApiEngine.updateAlerts.collect { alerts ->
+                if (alerts.isEmpty()) return@collect
+                val installed = SourceRegistryStore.list().associateBy { it.id }
+                _availableUpdates.update { current ->
+                    val next = current.toMutableMap()
+                    alerts.forEach { (pluginId, alert) ->
+                        val plugin = installed[pluginId] ?: return@forEach
+                        if (PluginUpdater.isNetworkFailureAlert(alert.log)) return@forEach
+                        val existing = next[pluginId]
+                        if (existing == null || alert.receivedAt >= existing.detectedAt) {
+                            val notice = PluginUpdater.noticeFromLxAlert(plugin, alert)
+                            if (!notice.hasVersionDiff ||
+                                PluginUpdater.compareVersions(notice.latestVersion, plugin.version) > 0
+                            ) {
+                                next[pluginId] = notice
+                            }
+                        }
+                    }
+                    next
+                }
+            }
+        }
     }
 
     fun refresh() {
         val list = SourceRegistryStore.list()
+        val ids = list.map { it.id }.toSet()
         _plugins.value = list
         _probes.value = SourceStatsStore.all()
         _targets.value = detector.buildTargets(list)
         _activeId.value = SourceRegistryStore.activeId()
+        _availableUpdates.update { it.filterKeys { id -> id in ids } }
     }
 
     fun importFromContent(content: String, targetPlatform: String, sourceUrl: String = "") {
@@ -124,7 +174,7 @@ class SourceController(
         }
         if (text.isNullOrBlank()) {
             LogReporter.w("Source", "导入脚本失败：文件为空或过大")
-            onToast("读取文件失败，请换一个文件或用「从连接导入」")
+            onToast("读取文件失败，请换一个文件或用「从链接导入」")
             return
         }
         importFromContent(text, targetPlatform)
@@ -136,75 +186,53 @@ class SourceController(
             onFinished(false, "请填写脚本链接")
             return
         }
-        if (!trimmed.startsWith("http://", ignoreCase = true) &&
-            !trimmed.startsWith("https://", ignoreCase = true)
-        ) {
+        if (!PluginUpdater.isHttpUrl(trimmed)) {
             onFinished(false, "链接需要以 http:// 或 https:// 开头")
             return
         }
         scope.launch {
-            val content = try {
-                withContext(Dispatchers.IO) {
-                    val request = Request.Builder()
-                        .url(trimmed)
-                        .header("User-Agent", BROWSER_UA)
-                        .build()
-                    httpClient.newCall(request).execute().use { resp ->
-                        if (!resp.isSuccessful) throw Exception("HTTP ${resp.code}")
-                        resp.body?.string().orEmpty()
+            when (val res = updater.resolveAndDownloadScript(trimmed)) {
+                is PluginUpdater.DownloadResult.ScriptReady -> {
+                    val problem = validate(res.content)
+                    if (problem != null) {
+                        LogReporter.w("Source", "脚本校验未通过：$problem")
+                        onFinished(false, problem)
+                        return@launch
                     }
+                    // 若是从下载页解析出的脚本，保留下载页地址以便后续持续获取新版本
+                    val savedSourceUrl = res.pageUrl.ifBlank { res.resolvedJsUrl }
+                    importFromContent(res.content, targetPlatform, sourceUrl = savedSourceUrl)
+                    onFinished(true, "导入成功")
                 }
-            } catch (e: Exception) {
-                Log.w(TAG, "下载脚本失败: ${e.message}")
-                LogReporter.w("Source", "下载脚本失败", e)
-                onFinished(false, "下载失败：${e.message ?: "网络异常"}")
-                return@launch
+
+                is PluginUpdater.DownloadResult.OpenInBrowser -> {
+                    onFinished(false, res.reason)
+                }
+
+                is PluginUpdater.DownloadResult.Failed -> {
+                    Log.w(TAG, "下载脚本失败: ${res.message}")
+                    LogReporter.w("Source", "下载脚本失败: ${res.message}")
+                    onFinished(false, res.message)
+                }
             }
-            val problem = validate(content)
-            if (problem != null) {
-                LogReporter.w("Source", "脚本校验未通过：$problem")
-                onFinished(false, problem)
-                return@launch
-            }
-            importFromContent(content, targetPlatform, sourceUrl = trimmed)
-            onFinished(true, "导入成功")
         }
     }
 
-    private fun resolveUpdateUrl(plugin: SourcePlugin): String? {
-        if (plugin.sourceUrl.isNotBlank()) return plugin.sourceUrl.trim()
-        val home = plugin.homepage.trim()
-        if ((home.startsWith("http://", ignoreCase = true) || home.startsWith("https://", ignoreCase = true)) &&
-            home.substringBefore('?').endsWith(".js", ignoreCase = true)
-        ) {
-            return home
-        }
-        return null
-    }
-
-    private suspend fun fetchScript(url: String): String = withContext(Dispatchers.IO) {
-        val request = Request.Builder()
-            .url(url)
-            .header("User-Agent", BROWSER_UA)
-            .header("Cache-Control", "no-cache")
-            .build()
-        httpClient.newCall(request).execute().use { resp ->
-            if (!resp.isSuccessful) throw Exception("HTTP ${resp.code}")
-            resp.body?.string().orEmpty()
-        }
-    }
-
-    private suspend fun applyRemoteUpdate(plugin: SourcePlugin, url: String): Pair<Boolean, String> {
-        val content = fetchScript(url)
+    private suspend fun saveUpdatedScript(
+        plugin: SourcePlugin,
+        content: String,
+        savedSourceUrl: String,
+    ): Pair<Boolean, String> {
         val problem = validate(content)
         if (problem != null) return false to problem
 
         val oldContent = SourceRegistryStore.getContent(plugin.id)
         val meta = UserApiStore.parseScriptHeader(content)
         val sameContent = oldContent != null && oldContent.trim() == content.trim()
-        val sameVersion = meta.version == plugin.version
-        if (sameContent && sameVersion && plugin.sourceUrl == url) {
-            return false to "「${plugin.name}」已是最新版本 (v${plugin.version})"
+        val sameVersion = PluginUpdater.normalizeVersion(meta.version) ==
+            PluginUpdater.normalizeVersion(plugin.version)
+        if (sameContent && sameVersion && (savedSourceUrl.isBlank() || plugin.sourceUrl == savedSourceUrl)) {
+            return false to "「${plugin.name}」已是最新版本 (v${PluginUpdater.normalizeVersion(plugin.version)})"
         }
 
         val updated = plugin.copy(
@@ -213,31 +241,50 @@ class SourceController(
             author = meta.author.ifBlank { plugin.author },
             description = meta.description.ifBlank { plugin.description },
             homepage = meta.homepage.ifBlank { plugin.homepage },
-            sourceUrl = url,
+            sourceUrl = savedSourceUrl.ifBlank { plugin.sourceUrl },
         )
         SourceRegistryStore.upsert(updated, content)
+        UserApiEngine.clearUpdateAlert(plugin.id)
+        _availableUpdates.update { it - plugin.id }
         refresh()
         if (SourceRegistryStore.activeId() == plugin.id || loadedPluginId.value == plugin.id) {
             SourceManager.activate(plugin.id)
             refresh()
         }
-        val verNote = if (meta.version != plugin.version) " v${plugin.version} → v${updated.version}" else " (v${updated.version})"
+        val oldClean = PluginUpdater.normalizeVersion(plugin.version)
+        val newClean = PluginUpdater.normalizeVersion(updated.version)
+        val verNote = if (oldClean != newClean) " v$oldClean → v$newClean" else " (v$newClean)"
         return true to "已更新「${updated.name}」$verNote"
     }
 
     fun checkPluginUpdate(id: String) {
         if (_checkingUpdates.value) return
         val plugin = SourceRegistryStore.find(id) ?: return
-        val url = resolveUpdateUrl(plugin)
-        if (url == null) {
-            onToast("「${plugin.name}」无更新链接，可使用「通过链接更新」")
-            return
-        }
         _checkingUpdates.value = true
         scope.launch {
             try {
-                val (_, msg) = applyRemoteUpdate(plugin, url)
-                onToast(msg)
+                val content = SourceRegistryStore.getContent(plugin.id)
+                val cachedAlert = UserApiEngine.updateAlerts.value[plugin.id]
+                when (val result = updater.checkForUpdate(plugin, content, cachedAlert)) {
+                    is PluginUpdater.CheckResult.UpdateAvailable -> {
+                        _availableUpdates.update { it + (plugin.id to result.notice) }
+                        _showUpdatesListDialog.value = false
+                        _activeUpdateNotice.value = result.notice
+                    }
+
+                    is PluginUpdater.CheckResult.UpToDate -> {
+                        _availableUpdates.update { it - plugin.id }
+                        onToast(result.message)
+                    }
+
+                    is PluginUpdater.CheckResult.NoUpdateSource -> {
+                        onToast(result.message)
+                    }
+
+                    is PluginUpdater.CheckResult.Error -> {
+                        onToast(result.message)
+                    }
+                }
             } catch (e: Exception) {
                 Log.w(TAG, "检查插件更新失败: ${e.message}")
                 onToast("检查更新失败：${e.message ?: "网络异常"}")
@@ -247,15 +294,176 @@ class SourceController(
         }
     }
 
+    fun checkAllUpdates(silentIfNone: Boolean = false) {
+        if (_checkingUpdates.value) return
+        val all = SourceRegistryStore.list()
+        if (all.isEmpty()) {
+            if (!silentIfNone) onToast("还没有安装插件")
+            return
+        }
+        lastSilentUpdateCheckAt = System.currentTimeMillis()
+        _checkingUpdates.value = true
+        scope.launch {
+            val found = mutableListOf<PluginUpdateNotice>()
+            var upToDate = 0
+            var noSource = 0
+            var failed = 0
+            try {
+                val alerts = UserApiEngine.updateAlerts.value
+                for (plugin in all) {
+                    val content = SourceRegistryStore.getContent(plugin.id)
+                    when (val res = updater.checkForUpdate(plugin, content, alerts[plugin.id])) {
+                        is PluginUpdater.CheckResult.UpdateAvailable -> {
+                            found += res.notice
+                            _availableUpdates.update { it + (plugin.id to res.notice) }
+                        }
+
+                        is PluginUpdater.CheckResult.UpToDate -> {
+                            upToDate++
+                            _availableUpdates.update { it - plugin.id }
+                        }
+
+                        is PluginUpdater.CheckResult.NoUpdateSource -> noSource++
+                        is PluginUpdater.CheckResult.Error -> failed++
+                    }
+                }
+
+                if (!silentIfNone) {
+                    when {
+                        found.size >= 2 -> {
+                            _activeUpdateNotice.value = null
+                            _showUpdatesListDialog.value = true
+                        }
+
+                        found.size == 1 -> {
+                            _showUpdatesListDialog.value = false
+                            _activeUpdateNotice.value = found.first()
+                        }
+
+                        else -> {
+                            onToast(
+                                buildString {
+                                    when {
+                                        upToDate > 0 -> append("全部已是最新 ($upToDate)")
+                                        failed > 0 -> append("检查更新失败 ($failed)")
+                                        else -> append("暂无可自动检测更新的插件 ($noSource)")
+                                    }
+                                    if (upToDate > 0 && failed > 0) append("，失败 $failed 个")
+                                }
+                            )
+                        }
+                    }
+                }
+            } finally {
+                _checkingUpdates.value = false
+            }
+        }
+    }
+
+    fun silentCheckUpdatesIfNeeded(minIntervalMs: Long = 10 * 60 * 1000L) {
+        val now = System.currentTimeMillis()
+        if (_checkingUpdates.value || SourceRegistryStore.list().isEmpty()) return
+        if (now - lastSilentUpdateCheckAt < minIntervalMs) return
+        checkAllUpdates(silentIfNone = true)
+    }
+
+    fun openUpdateCenter() {
+        val notices = _availableUpdates.value.values.toList()
+        when {
+            notices.size >= 2 -> {
+                _activeUpdateNotice.value = null
+                _showUpdatesListDialog.value = true
+            }
+
+            notices.size == 1 -> {
+                _showUpdatesListDialog.value = false
+                _activeUpdateNotice.value = notices.first()
+            }
+
+            else -> checkAllUpdates(silentIfNone = false)
+        }
+    }
+
+    fun openUpdateDetail(notice: PluginUpdateNotice) {
+        _showUpdatesListDialog.value = false
+        _activeUpdateNotice.value = notice
+    }
+
+    fun dismissUpdateDialogs() {
+        if (_updatingPluginId.value != null) return
+        _showUpdatesListDialog.value = false
+        _activeUpdateNotice.value = null
+    }
+
+    fun performPluginUpdate(
+        notice: PluginUpdateNotice,
+        onOpenBrowser: (String) -> Unit,
+    ) {
+        if (_updatingPluginId.value != null) return
+        val plugin = SourceRegistryStore.find(notice.pluginId) ?: run {
+            onToast("插件不存在")
+            return
+        }
+        val targetUrl = notice.targetUrl
+        if (targetUrl.isBlank()) {
+            onToast("该插件未提供可用更新地址")
+            return
+        }
+        _updatingPluginId.value = plugin.id
+        _updateProgressStage.value = "准备更新…"
+        scope.launch {
+            try {
+                val result = updater.resolveAndDownloadScript(
+                    url = targetUrl,
+                    pluginName = plugin.name,
+                    expectedVersion = notice.latestVersion,
+                    onStage = { stage -> _updateProgressStage.value = stage },
+                )
+                when (result) {
+                    is PluginUpdater.DownloadResult.ScriptReady -> {
+                        _updateProgressStage.value = "正在应用更新…"
+                        val savedUrl = if (notice.source == "xinghai") {
+                            notice.updatePageUrl.ifBlank { result.pageUrl }
+                        } else {
+                            result.pageUrl.ifBlank { result.resolvedJsUrl }
+                        }
+                        val (ok, msg) = saveUpdatedScript(plugin, result.content, savedUrl)
+                        onToast(msg)
+                        if (ok) {
+                            _activeUpdateNotice.value = null
+                            if (_availableUpdates.value.isNotEmpty()) {
+                                _showUpdatesListDialog.value = _availableUpdates.value.size >= 1
+                            }
+                        }
+                    }
+
+                    is PluginUpdater.DownloadResult.OpenInBrowser -> {
+                        _activeUpdateNotice.value = null
+                        onToast("该更新需前往下载页获取，已为你打开浏览器")
+                        onOpenBrowser(result.pageUrl)
+                    }
+
+                    is PluginUpdater.DownloadResult.Failed -> {
+                        onToast("更新失败：${result.message}")
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "执行插件更新失败: ${e.message}")
+                onToast("更新失败：${e.message ?: "网络异常"}")
+            } finally {
+                _updatingPluginId.value = null
+                _updateProgressStage.value = ""
+            }
+        }
+    }
+
     fun updatePluginFromUrl(id: String, url: String, onFinished: (Boolean, String) -> Unit) {
         val trimmed = url.trim()
         if (trimmed.isEmpty()) {
-            onFinished(false, "请填写脚本链接")
+            onFinished(false, "请填写脚本链接或下载页链接")
             return
         }
-        if (!trimmed.startsWith("http://", ignoreCase = true) &&
-            !trimmed.startsWith("https://", ignoreCase = true)
-        ) {
+        if (!PluginUpdater.isHttpUrl(trimmed)) {
             onFinished(false, "链接需要以 http:// 或 https:// 开头")
             return
         }
@@ -266,9 +474,22 @@ class SourceController(
         _checkingUpdates.value = true
         scope.launch {
             try {
-                val (_, msg) = applyRemoteUpdate(plugin, trimmed)
-                onToast(msg)
-                onFinished(true, msg)
+                when (val res = updater.resolveAndDownloadScript(trimmed, pluginName = plugin.name)) {
+                    is PluginUpdater.DownloadResult.ScriptReady -> {
+                        val savedUrl = res.pageUrl.ifBlank { res.resolvedJsUrl }
+                        val (_, msg) = saveUpdatedScript(plugin, res.content, savedUrl)
+                        onToast(msg)
+                        onFinished(true, msg)
+                    }
+
+                    is PluginUpdater.DownloadResult.OpenInBrowser -> {
+                        onFinished(false, res.reason)
+                    }
+
+                    is PluginUpdater.DownloadResult.Failed -> {
+                        onFinished(false, res.message)
+                    }
+                }
             } catch (e: Exception) {
                 Log.w(TAG, "链接更新插件失败: ${e.message}")
                 onFinished(false, "更新失败：${e.message ?: "网络异常"}")
@@ -278,50 +499,11 @@ class SourceController(
         }
     }
 
-    fun checkAllUpdates() {
-        if (_checkingUpdates.value) return
-        val candidates = SourceRegistryStore.list().mapNotNull { p ->
-            resolveUpdateUrl(p)?.let { p to it }
-        }
-        if (candidates.isEmpty()) {
-            onToast("暂无可检查更新的在线插件")
-            return
-        }
-        _checkingUpdates.value = true
-        scope.launch {
-            var updated = 0
-            var upToDate = 0
-            var failed = 0
-            try {
-                for ((plugin, url) in candidates) {
-                    try {
-                        val (didUpdate, _) = applyRemoteUpdate(plugin, url)
-                        if (didUpdate) updated++ else upToDate++
-                    } catch (_: Exception) {
-                        failed++
-                    }
-                }
-                onToast(
-                    buildString {
-                        if (updated > 0) append("已更新 $updated 个插件")
-                        else append("全部已是最新 ($upToDate)")
-                        if (failed > 0) append("，失败 $failed 个")
-                    }
-                )
-            } finally {
-                _checkingUpdates.value = false
-            }
-        }
-    }
-
     private fun validate(content: String): String? {
+        val problem = PluginUpdater.validateScriptContent(content)
+        if (problem != null) return problem
         val text = content.trim()
-        if (text.isEmpty()) return "内容为空，没有可导入的脚本"
-        if (text.length > MAX_SCRIPT_CHARS) return "脚本过大（超过 2MB），请确认文件是否正确"
         val head = text.take(512).lowercase()
-        if (head.contains("<!doctype html") || head.contains("<html")) {
-            return "这看起来是网页而不是脚本（可能下载到了网页或错误页）"
-        }
         if (!head.contains("/*!") && !text.contains("musicUrl")) {
             onToast("提示：脚本里没有找到 musicUrl 声明，可能不是标准 LX 音源")
         }
@@ -356,6 +538,14 @@ class SourceController(
         refresh()
     }
 
+    fun moveUp(id: String) {
+        if (SourceRegistryStore.moveUp(id)) refresh()
+    }
+
+    fun moveDown(id: String) {
+        if (SourceRegistryStore.moveDown(id)) refresh()
+    }
+
     fun activate(id: String) {
         scope.launch {
             val result = SourceManager.activate(id)
@@ -386,6 +576,8 @@ class SourceController(
     fun remove(id: String) {
         val name = SourceRegistryStore.find(id)?.name ?: "该插件"
         SourceRegistryStore.remove(id)
+        UserApiEngine.clearUpdateAlert(id)
+        _availableUpdates.update { it - id }
         if (SourceManager.currentPluginIdOrNull() == id) SourceManager.unloadEngine()
         refresh()
         onToast("已删除「$name」")
@@ -454,7 +646,9 @@ class SourceController(
             onToast("插件不存在")
             return
         }
-        val platforms = plugin.declaredPlatforms.ifEmpty { SourcePlatform.builtins }
+        val platforms = plugin.declaredPlatforms
+            .ifEmpty { SourcePlatform.builtins }
+            .sortedBy { it.ordinal }
         _pluginDetect.value = PluginDetectState(
             plugin = plugin,
             quick = quick,
@@ -493,24 +687,22 @@ class SourceController(
                     }
 
                     for ((platform, qualities) in plan) {
-                        try {
+                        val platformProbes = try {
                             detector.detectPluginQualities(plugin, platform, qualities) { probe ->
                                 record(platform, probe)
                             }
                         } catch (e: kotlinx.coroutines.CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            qualities.forEach { quality ->
-                                record(
-                                    platform,
-                                    com.aesthetic.music.data.source.QualityProbe(
-                                        quality = quality,
-                                        status = ProbeStatus.FAIL,
-                                        detail = e.message ?: "检测异常",
-                                    ),
-                                )
+                            qualities.map { quality ->
+                                com.aesthetic.music.data.source.QualityProbe(
+                                    quality = quality,
+                                    status = ProbeStatus.FAIL,
+                                    detail = e.message ?: "检测异常",
+                                ).also { record(platform, it) }
                             }
                         }
+                        persistPlatformSummary(plugin.id, platform, platformProbes)
                     }
                 }
                 _pluginDetect.update {
@@ -530,8 +722,53 @@ class SourceController(
                 withContext(kotlinx.coroutines.NonCancellable) {
                     runCatching { SourceManager.restoreActive() }
                 }
+                refresh()
             }
         }
+    }
+
+    private fun persistPlatformSummary(
+        pluginId: String,
+        platform: SourcePlatform,
+        probes: List<com.aesthetic.music.data.source.QualityProbe>,
+    ) {
+        if (probes.isEmpty()) return
+        val target = SourceProbe.pluginTarget(pluginId, platform)
+        val now = System.currentTimeMillis()
+        val passing = probes.filter { it.status == ProbeStatus.OK || it.status == ProbeStatus.SLOW }
+        val summary = when {
+            passing.isNotEmpty() -> {
+                val bestMs = passing.mapNotNull { it.latencyMs.takeIf { ms -> ms >= 0 } }.minOrNull() ?: -1L
+                SourceProbe(
+                    target = target,
+                    status = if (bestMs >= 0) SourceProbe.statusOf(bestMs, ok = true) else ProbeStatus.OK,
+                    latencyMs = bestMs,
+                    detail = "已通过 ${passing.size}/${probes.size} 档",
+                    checkedAt = now,
+                )
+            }
+
+            probes.all { it.status == ProbeStatus.UNTESTABLE } -> {
+                SourceProbe(
+                    target = target,
+                    status = ProbeStatus.UNTESTABLE,
+                    detail = "${platform.label}暂不支持自动检测",
+                    checkedAt = now,
+                )
+            }
+
+            else -> {
+                SourceProbe(
+                    target = target,
+                    status = ProbeStatus.FAIL,
+                    latencyMs = -1L,
+                    detail = probes.firstOrNull { it.detail.isNotBlank() }?.detail ?: "样本检测未通过",
+                    checkedAt = now,
+                )
+            }
+        }
+        SourceStatsStore.save(listOf(summary))
+        _probes.value = SourceStatsStore.all()
     }
 
     fun clearPluginDetect() {
@@ -544,11 +781,6 @@ class SourceController(
 
     companion object {
         private const val TAG = "SourceController"
-
-        private const val BROWSER_UA =
-            "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0 Mobile Safari/537.36"
-
-        private const val MAX_SCRIPT_CHARS = 2 * 1024 * 1024
 
         val platformOptions: List<Pair<String, String>> =
             listOf("" to "全平台通用") +

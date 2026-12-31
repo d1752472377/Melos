@@ -14,8 +14,8 @@ android {
         applicationId = "com.aesthetic.music"
         minSdk = 26
         targetSdk = 35
-        versionCode = 40
-        versionName = "2.3.4"
+        versionCode = 41
+        versionName = "2.3.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     lint {

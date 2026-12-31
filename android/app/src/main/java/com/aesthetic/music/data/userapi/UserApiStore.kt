@@ -12,6 +12,7 @@ data class ScriptMetadata(
     val description: String = "",
     val author: String = "",
     val homepage: String = "",
+    val updateNote: String = "",
     val supportedSources: List<String> = listOf("kw", "kg", "tx", "wy", "mg"),
     val updatedAt: Long = System.currentTimeMillis()
 )
@@ -63,6 +64,7 @@ object UserApiStore {
         var description = "本地音源脚本"
         var author = ""
         var homepage = ""
+        var updateNote = ""
 
         if (match != null) {
             val text = match.groupValues[1]
@@ -78,6 +80,7 @@ object UserApiStore {
                         "description" -> if (value.isNotEmpty()) description = value
                         "author" -> if (value.isNotEmpty()) author = value
                         "homepage" -> if (value.isNotEmpty()) homepage = value
+                        "update" -> if (value.isNotEmpty()) updateNote = value
                     }
                 }
             }
@@ -88,7 +91,8 @@ object UserApiStore {
             version = version,
             description = description,
             author = author,
-            homepage = homepage
+            homepage = homepage,
+            updateNote = updateNote,
         )
     }
 }

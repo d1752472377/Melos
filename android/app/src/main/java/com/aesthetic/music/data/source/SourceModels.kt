@@ -165,3 +165,30 @@ data class PluginDetectState(
             group.qualities.count { it.status == ProbeStatus.OK || it.status == ProbeStatus.SLOW }
         }
 }
+
+data class PluginUpdateNotice(
+    val pluginId: String,
+    val pluginName: String,
+    val currentVersion: String,
+    val latestVersion: String = "",
+    val changelog: String = "",
+    val directJsUrl: String = "",
+    val updatePageUrl: String = "",
+    val source: String = "",
+    val detectedAt: Long = System.currentTimeMillis(),
+) {
+    val cleanCurrentVersion: String
+        get() = currentVersion.trim().removePrefix("v").removePrefix("V")
+
+    val cleanLatestVersion: String
+        get() = latestVersion.trim().removePrefix("v").removePrefix("V")
+
+    val hasVersionDiff: Boolean
+        get() = cleanLatestVersion.isNotBlank() && cleanLatestVersion != cleanCurrentVersion
+
+    val targetUrl: String
+        get() = directJsUrl.ifBlank { updatePageUrl }
+
+    val hasActionableUrl: Boolean
+        get() = targetUrl.isNotBlank()
+}
